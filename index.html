@@ -196,6 +196,7 @@
   <select id="slot">
     <option value="appetizers">Appetizers</option>
     <option value="dinner">Dinner</option>
+    <option value="dessert">Dessert</option>
   </select>
   <input type="text" id="name" placeholder="Your name">
   <input type="text" id="dish" placeholder="What are you bringing?">
@@ -217,6 +218,11 @@
 <div class="card">
   <h2><span id="ico-din">⭐</span> Dinner</h2>
   <ul id="list-dinner"><li class="empty">Loading...</li></ul>
+</div>
+
+<div class="card">
+  <h2><span id="ico-des">🍰</span> Dessert</h2>
+  <ul id="list-dessert"><li class="empty">Loading...</li></ul>
 </div>
 
 <div class="card">
@@ -247,7 +253,8 @@
   // Guests take a little of several dishes, so we aim for about this many servings per person
   const GOAL_PER_PERSON = 2;
   const SLOTS = ["appetizers", "dinner"];
-  const SLOT_NAMES = { appetizers: "Appetizers", dinner: "Dinner" };
+  const DISH_SLOTS = ["appetizers", "dinner", "dessert"];
+  const SLOT_NAMES = { appetizers: "Appetizers", dinner: "Dinner", dessert: "Dessert" };
   const OPTIONS = [
     { key: "dairy", need: "Dairy", free: "Dairy-free", tip: "Swap butter and milk for olive oil or a dairy-free alternative, and go easy on cheese." },
     { key: "gluten", need: "Gluten", free: "Gluten-free", tip: "Use gluten-free crackers, bread, or pasta, and watch for flour used as a thickener." },
@@ -276,10 +283,10 @@
   let eventInfo = {};
 
   const THEMES = {
-    christmas: { label: "Christmas (Snowy night)", icon: "\u2744\ufe0f", app: "\ud83e\udd42", din: "\u2b50" },
-    birthday: { label: "Birthday", icon: "\ud83c\udf88", app: "\ud83c\udf82", din: "\ud83c\udf81" },
-    july4: { label: "4th of July", icon: "\ud83c\udf86", app: "\ud83c\udf2d", din: "\ud83c\uddfa\ud83c\uddf8" },
-    plain: { label: "Classic", icon: "\ud83c\udf7d\ufe0f", app: "\ud83e\udd57", din: "\ud83c\udf57" }
+    christmas: { label: "Christmas (Snowy night)", icon: "\u2744\ufe0f", app: "\ud83e\udd42", din: "\u2b50", des: "\ud83c\udf70" },
+    birthday: { label: "Birthday", icon: "\ud83c\udf88", app: "\ud83c\udf82", din: "\ud83c\udf81", des: "\ud83c\udf70" },
+    july4: { label: "4th of July", icon: "\ud83c\udf86", app: "\ud83c\udf2d", din: "\ud83c\uddfa\ud83c\uddf8", des: "\ud83c\udf66" },
+    plain: { label: "Classic", icon: "\ud83c\udf7d\ufe0f", app: "\ud83e\udd57", din: "\ud83c\udf57", des: "\ud83c\udf70" }
   };
   ["n-theme", "e-theme"].forEach(id => {
     Object.keys(THEMES).forEach(k => {
@@ -467,7 +474,7 @@
     } else {
       field("div", { className: "lbl", text: "Editing this dish" }, li);
       f.slot = field("select", {}, li);
-      SLOTS.forEach(sl => { const o = field("option", { value: sl, text: SLOT_NAMES[sl] }, f.slot); });
+      DISH_SLOTS.forEach(sl => { const o = field("option", { value: sl, text: SLOT_NAMES[sl] }, f.slot); });
       f.slot.value = r.slot || "appetizers";
       f.name = field("input", { type: "text", value: r.name || "", placeholder: "Name" }, li);
       f.dish = field("input", { type: "text", value: r.dish || "", placeholder: "What are you bringing?" }, li);
@@ -600,6 +607,7 @@
     $("ev-host").textContent = info.host ? "Hosted by " + info.host : "";
     $("ico-app").textContent = th.app;
     $("ico-din").textContent = th.din;
+    $("ico-des").textContent = th.des;
     const loc = (info.location || "").trim();
     const lv = $("loc-view");
     lv.innerHTML = "";
@@ -818,7 +826,7 @@
       fam.appendChild(li);
     });
 
-    SLOTS.forEach(slot => {
+    DISH_SLOTS.forEach(slot => {
       // Who is coming to this meal
       const going = rsvps.filter(r => mealsFor(r).includes(slot));
       const adults = going.reduce((n, r) => n + (r.adults || 0), 0);
