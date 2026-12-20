@@ -10,8 +10,21 @@
   h1 { margin:0 0 4px; font-size:24px; }
   h2 { margin:0 0 4px; font-size:19px; }
   .when { color:#8a3b2e; font-weight:600; margin-bottom:14px; }
-  input, select { width:100%; box-sizing:border-box; padding:12px; font-size:16px; margin-bottom:10px; border:1px solid #ccc; border-radius:8px; background:#fff; }
+  input[type=text], input[type=number], select { width:100%; box-sizing:border-box; padding:12px; font-size:16px; margin-bottom:10px; border:1px solid #ccc; border-radius:8px; background:#fff; }
   button { width:100%; padding:14px; font-size:17px; background:#8a3b2e; color:#fff; border:0; border-radius:8px; }
+  .row { display:flex; gap:10px; }
+  .row > div { flex:1; }
+  .lbl { display:block; font-size:14px; color:#555; margin:0 0 6px; }
+  .checks { display:flex; flex-wrap:wrap; gap:6px 16px; margin-bottom:12px; }
+  .checks label { display:flex; align-items:center; gap:6px; font-size:15px; }
+  .checks input { width:auto; margin:0; }
+  .totals { display:flex; gap:8px; margin:4px 0 8px; }
+  .stat { flex:1; background:#f6f1ea; border-radius:10px; padding:10px 4px; text-align:center; }
+  .num { font-size:26px; font-weight:700; color:#8a3b2e; }
+  .lab { font-size:12px; color:#555; }
+  .bymeal { font-size:14px; color:#555; margin-bottom:14px; }
+  .coming { font-weight:600; margin-bottom:4px; }
+  .needs { font-size:14px; color:#8a3b2e; margin-bottom:6px; }
   .meter { font-size:14px; color:#555; margin:6px 0 4px; }
   .bar { height:10px; background:#eee; border-radius:5px; overflow:hidden; }
   .fill { height:100%; width:0; background:#4a8f5a; }
@@ -19,6 +32,9 @@
   li { padding:10px 0; border-bottom:1px solid #eee; }
   .who { font-weight:600; }
   .size { font-size:13px; background:#f0e6dc; border-radius:10px; padding:2px 8px; margin-left:6px; white-space:nowrap; }
+  .tag { display:inline-block; font-size:12px; background:#e3f1e6; color:#2d6a3e; border-radius:10px; padding:2px 8px; margin:4px 4px 0 0; }
+  .note { font-size:14px; color:#666; margin-top:4px; }
+  .small { font-size:13px; color:#777; margin-top:10px; }
   .empty { color:#888; }
 </style>
 </head>
@@ -27,24 +43,62 @@
 <div class="card">
   <h1>Family Potluck</h1>
   <div class="when">Saturday, December 26</div>
+  <div class="totals" id="totals"></div>
+  <div class="bymeal" id="by-meal"></div>
+  <h2>Families coming</h2>
+  <ul id="families"><li class="empty">Loading...</li></ul>
+</div>
+
+<div class="card">
+  <h2>1. I'm coming</h2>
+  <input type="text" id="r-name" placeholder="Your name">
+  <div class="row">
+    <div>
+      <label class="lbl" for="r-adults">Adults (and kids 11+)</label>
+      <input type="number" id="r-adults" min="0" value="1" inputmode="numeric">
+    </div>
+    <div>
+      <label class="lbl" for="r-kids">Kids 10 and under</label>
+      <input type="number" id="r-kids" min="0" value="0" inputmode="numeric">
+    </div>
+  </div>
+  <div class="lbl">Which meals?</div>
+  <div class="checks">
+    <label><input type="checkbox" id="r-appetizers" checked> Appetizers 11 AM to 1 PM</label>
+    <label><input type="checkbox" id="r-dinner" checked> Dinner 5 PM</label>
+  </div>
+  <div class="lbl">Allergies or diets in your group (check all that apply)</div>
+  <div class="checks" id="needs-box"></div>
+  <input type="text" id="r-other" placeholder="Other allergies or diets (optional)">
+  <button onclick="addRsvp()">Add my group</button>
+</div>
+
+<div class="card">
+  <h2>2. I'm bringing food</h2>
   <select id="slot">
     <option value="appetizers">Appetizers · 11 AM to 1 PM</option>
     <option value="dinner">Dinner · 5 PM</option>
   </select>
-  <input id="name" placeholder="Your name">
-  <input id="dish" placeholder="What are you bringing?">
+  <input type="text" id="name" placeholder="Your name">
+  <input type="text" id="dish" placeholder="What are you bringing?">
   <select id="size">
     <option value="Small">Small · serves about 4</option>
     <option value="Medium" selected>Medium · serves about 8</option>
     <option value="Large">Large · serves about 15</option>
     <option value="XL">XL · serves 25 or more</option>
   </select>
-  <button onclick="add()">Add my dish</button>
+  <div class="lbl">This dish is (check only what you are sure of)</div>
+  <div class="checks" id="free-box"></div>
+  <input type="text" id="note" placeholder="Other notes, like contains walnuts (optional)">
+  <button onclick="addDish()">Add my dish</button>
+  <div class="small">An unchecked box does not mean a dish is safe. Ask the cook if you are unsure.</div>
 </div>
 
 <div class="card">
   <h2>Appetizers</h2>
   <div class="when">11 AM to 1 PM</div>
+  <div class="coming" id="coming-appetizers"></div>
+  <div class="needs" id="needs-appetizers"></div>
   <div class="meter" id="meter-appetizers"></div>
   <div class="bar"><div class="fill" id="fill-appetizers"></div></div>
   <ul id="list-appetizers"><li class="empty">Loading...</li></ul>
@@ -53,6 +107,8 @@
 <div class="card">
   <h2>Dinner</h2>
   <div class="when">5 PM</div>
+  <div class="coming" id="coming-dinner"></div>
+  <div class="needs" id="needs-dinner"></div>
   <div class="meter" id="meter-dinner"></div>
   <div class="bar"><div class="fill" id="fill-dinner"></div></div>
   <ul id="list-dinner"><li class="empty">Loading...</li></ul>
@@ -64,54 +120,166 @@
 
   // PASTE YOUR FIREBASE CONFIG HERE
   const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    databaseURL: "YOUR_DATABASE_URL",
-    projectId: "YOUR_PROJECT_ID"
+    apiKey: "AIzaSyB1TwK5X9qK6Se3AR2E0dyPTCJ9PP5kb70",
+    databaseURL: "https://mallatt-christmas-2026-default-rtdb.firebaseio.com",
+    projectId: "mallatt-christmas-2026"
   };
 
-  // CHANGE THIS to how many people you expect at each meal
-  const EXPECTED_GUESTS = 30;
-  // Roughly how many people each size feeds. Edit if you like.
+  // Roughly how many people each dish size feeds. Edit if you like.
   const SERVES = { Small: 4, Medium: 8, Large: 15, XL: 25 };
   const SLOTS = ["appetizers", "dinner"];
+  const SLOT_NAMES = { appetizers: "Appetizers", dinner: "Dinner" };
+  const OPTIONS = [
+    { key: "dairy", need: "Dairy", free: "Dairy-free" },
+    { key: "gluten", need: "Gluten", free: "Gluten-free" },
+    { key: "vegan", need: "Vegan", free: "Vegan" },
+    { key: "candida", need: "Candida", free: "Candida-friendly" },
+    { key: "alphagal", need: "Alpha-gal", free: "Alpha-gal safe" },
+    { key: "peanuts", need: "Peanuts", free: "Peanut-free" },
+    { key: "shellfish", need: "Shellfish", free: "Shellfish-free" }
+  ];
 
   const db = getDatabase(initializeApp(firebaseConfig));
-  const items = ref(db, "appetizers");
+  const dishesRef = ref(db, "dishes");
+  const rsvpsRef = ref(db, "rsvps");
+  const $ = id => document.getElementById(id);
+  let rsvps = [];
+  let dishes = [];
 
-  window.add = function () {
-    const slot = document.getElementById("slot").value;
-    const name = document.getElementById("name").value.trim();
-    const dish = document.getElementById("dish").value.trim();
-    const size = document.getElementById("size").value;
-    if (!name || !dish) return alert("Please enter your name and a dish.");
-    push(items, { slot, name, dish, size, t: Date.now() });
-    document.getElementById("dish").value = "";
+  OPTIONS.forEach(o => {
+    $("needs-box").insertAdjacentHTML("beforeend", '<label><input type="checkbox" name="need" value="' + o.key + '"> ' + o.need + '</label>');
+    $("free-box").insertAdjacentHTML("beforeend", '<label><input type="checkbox" name="free" value="' + o.key + '"> ' + o.free + '</label>');
+  });
+
+  const checked = name => Array.from(document.querySelectorAll('input[name="' + name + '"]:checked')).map(el => el.value);
+  const clearChecks = name => document.querySelectorAll('input[name="' + name + '"]').forEach(el => { el.checked = false; });
+  const labelFor = (key, type) => { const o = OPTIONS.find(x => x.key === key); return o ? o[type] : key; };
+  const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+
+  window.addRsvp = function () {
+    const name = $("r-name").value.trim();
+    const adults = Math.max(0, parseInt($("r-adults").value, 10) || 0);
+    const kids = Math.max(0, parseInt($("r-kids").value, 10) || 0);
+    const meals = SLOTS.filter(s => $("r-" + s).checked);
+    if (!name) return alert("Please enter your name.");
+    if (adults + kids === 0) return alert("Please enter how many people are coming.");
+    if (!meals.length) return alert("Please pick at least one meal.");
+    push(rsvpsRef, { name, adults, kids, meals, needs: checked("need"), other: $("r-other").value.trim(), t: Date.now() });
+    $("r-name").value = "";
+    $("r-adults").value = 1;
+    $("r-kids").value = 0;
+    $("r-other").value = "";
+    clearChecks("need");
   };
 
-  onValue(items, (snap) => {
-    const rows = [];
-    snap.forEach(c => rows.push(c.val()));
-    rows.sort((a, b) => a.t - b.t);
+  window.addDish = function () {
+    const slot = $("slot").value;
+    const name = $("name").value.trim();
+    const dish = $("dish").value.trim();
+    const size = $("size").value;
+    if (!name || !dish) return alert("Please enter your name and a dish.");
+    push(dishesRef, { slot, name, dish, size, free: checked("free"), note: $("note").value.trim(), t: Date.now() });
+    $("dish").value = "";
+    $("note").value = "";
+    clearChecks("free");
+  };
+
+  function render() {
+    // Totals at the top
+    const allAdults = rsvps.reduce((n, r) => n + (r.adults || 0), 0);
+    const allKids = rsvps.reduce((n, r) => n + (r.kids || 0), 0);
+    const totals = $("totals");
+    totals.innerHTML = "";
+    [["Families", rsvps.length], ["People", allAdults + allKids], ["Adults", allAdults], ["Kids 10 and under", allKids]].forEach(([label, num]) => {
+      const box = document.createElement("div");
+      box.className = "stat";
+      const n = document.createElement("div");
+      n.className = "num";
+      n.textContent = num;
+      const l = document.createElement("div");
+      l.className = "lab";
+      l.textContent = label;
+      box.appendChild(n);
+      box.appendChild(l);
+      totals.appendChild(box);
+    });
+
+    const perMeal = SLOTS.map(s => {
+      const g = rsvps.filter(r => (r.meals || []).includes(s));
+      return SLOT_NAMES[s] + ": " + g.reduce((n, r) => n + (r.adults || 0) + (r.kids || 0), 0);
+    });
+    $("by-meal").textContent = rsvps.length ? perMeal.join(" \u00b7 ") : "";
+
+    // List of families
+    const fam = $("families");
+    fam.innerHTML = "";
+    if (!rsvps.length) {
+      fam.innerHTML = '<li class="empty">Nobody yet. Add your group below!</li>';
+    }
+    rsvps.forEach(r => {
+      const li = document.createElement("li");
+      const nameEl = document.createElement("span");
+      nameEl.className = "who";
+      nameEl.textContent = r.name;
+      li.appendChild(nameEl);
+      li.appendChild(document.createTextNode(": " + plural(r.adults || 0, "adult", "adults") + (r.kids ? ", " + plural(r.kids, "kid", "kids") : "")));
+      const meals = document.createElement("div");
+      meals.className = "note";
+      meals.textContent = (r.meals || []).map(m => SLOT_NAMES[m] || m).join(" and ");
+      li.appendChild(meals);
+      fam.appendChild(li);
+    });
 
     SLOTS.forEach(slot => {
-      const list = document.getElementById("list-" + slot);
+      // Who is coming to this meal
+      const going = rsvps.filter(r => (r.meals || []).includes(slot));
+      const adults = going.reduce((n, r) => n + (r.adults || 0), 0);
+      const kids = going.reduce((n, r) => n + (r.kids || 0), 0);
+      const people = adults + kids;
+
+      $("coming-" + slot).textContent = people
+        ? "Coming: " + people + " people (" + adults + " adults, " + kids + " kids 10 and under)"
+        : "Nobody has RSVP'd yet.";
+
+      const tally = {};
+      going.forEach(r => (r.needs || []).forEach(k => { (tally[k] = tally[k] || []).push(r.name); }));
+      const parts = Object.keys(tally).map(k => labelFor(k, "need") + " (" + tally[k].join(", ") + ")");
+      going.filter(r => r.other).forEach(r => parts.push("Other: " + r.other + " (" + r.name + ")"));
+      $("needs-" + slot).textContent = parts.length ? "Allergies and diets to plan for: " + parts.join(", ") : "";
+
+      // Dishes for this meal
+      const list = $("list-" + slot);
       list.innerHTML = "";
-      const mine = rows.filter(r => (r.slot || "appetizers") === slot);
+      const mine = dishes.filter(d => (d.slot || "appetizers") === slot);
       let total = 0;
 
       mine.forEach(r => {
         total += SERVES[r.size] || 0;
         const li = document.createElement("li");
-        const who = document.createElement("span");
-        who.className = "who";
-        who.textContent = r.name + ": ";
-        li.appendChild(who);
+        const nameEl = document.createElement("span");
+        nameEl.className = "who";
+        nameEl.textContent = r.name + ": ";
+        li.appendChild(nameEl);
         li.appendChild(document.createTextNode(r.dish));
         if (r.size) {
           const tag = document.createElement("span");
           tag.className = "size";
           tag.textContent = r.size;
           li.appendChild(tag);
+        }
+        const tags = document.createElement("div");
+        (r.free || []).forEach(k => {
+          const t = document.createElement("span");
+          t.className = "tag";
+          t.textContent = labelFor(k, "free");
+          tags.appendChild(t);
+        });
+        li.appendChild(tags);
+        if (r.note) {
+          const n = document.createElement("div");
+          n.className = "note";
+          n.textContent = r.note;
+          li.appendChild(n);
         }
         list.appendChild(li);
       });
@@ -120,14 +288,31 @@
         list.innerHTML = '<li class="empty">Nobody yet. Be the first!</li>';
       }
 
-      const meter = document.getElementById("meter-" + slot);
-      if (total >= EXPECTED_GUESTS) {
-        meter.textContent = "Enough for everyone: about " + total + " servings for " + EXPECTED_GUESTS + " people";
+      // How much food vs how many people
+      const meter = $("meter-" + slot);
+      if (!people) {
+        meter.textContent = "Add RSVPs above to see how much food is needed.";
+      } else if (total >= people) {
+        meter.textContent = "Enough for everyone: about " + total + " servings for " + people + " people";
       } else {
-        meter.textContent = "About " + total + " of " + EXPECTED_GUESTS + " servings covered. Need about " + (EXPECTED_GUESTS - total) + " more.";
+        meter.textContent = "About " + total + " of " + people + " servings covered. Need about " + (people - total) + " more.";
       }
-      document.getElementById("fill-" + slot).style.width = Math.min(100, total / EXPECTED_GUESTS * 100) + "%";
+      $("fill-" + slot).style.width = people ? Math.min(100, total / people * 100) + "%" : "0%";
     });
+  }
+
+  onValue(rsvpsRef, snap => {
+    rsvps = [];
+    snap.forEach(c => rsvps.push(c.val()));
+    rsvps.sort((a, b) => a.t - b.t);
+    render();
+  });
+
+  onValue(dishesRef, snap => {
+    dishes = [];
+    snap.forEach(c => dishes.push(c.val()));
+    dishes.sort((a, b) => a.t - b.t);
+    render();
   });
 </script>
 </body>
