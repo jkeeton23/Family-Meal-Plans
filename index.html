@@ -187,12 +187,9 @@
   </select>
   <input type="text" id="name" placeholder="Your name">
   <input type="text" id="dish" placeholder="What are you bringing?">
-  <select id="size">
-    <option value="Small">Small · serves about 4</option>
-    <option value="Medium" selected>Medium · serves about 8</option>
-    <option value="Large">Large · serves about 15</option>
-    <option value="XL">XL · serves 25 or more</option>
-  </select>
+  <label class="lbl" for="serves">About how many people will this feed?</label>
+  <input type="number" id="serves" min="1" inputmode="numeric" placeholder="Example: 10">
+  <div class="small" style="margin:-4px 0 10px">Be realistic: count the people who will really eat it, not the most it could stretch to. If some guests will skip it, go lower.</div>
   <div class="lbl">This dish is (check only what you are sure of)</div>
   <div class="checks" id="free-box"></div>
   <input type="text" id="note" placeholder="Other notes, like contains walnuts (optional)">
@@ -247,8 +244,11 @@
     projectId: "mallatt-christmas-2026"
   };
 
-  // Roughly how many people each dish size feeds. Edit if you like.
+  // Older dishes were entered as a size. This turns them into a number of people.
   const SERVES = { Small: 4, Medium: 8, Large: 15, XL: 25 };
+  const servesOf = r => (r.serves != null ? Number(r.serves) : SERVES[r.size]) || 0;
+  // Guests take a little of several dishes, so we aim for about this many servings per person
+  const GOAL_PER_PERSON = 2;
   const SLOTS = ["appetizers", "dinner"];
   const SLOT_NAMES = { appetizers: "Appetizers", dinner: "Dinner" };
   const OPTIONS = [
@@ -473,10 +473,8 @@
       f.slot.value = r.slot || "appetizers";
       f.name = field("input", { type: "text", value: r.name || "", placeholder: "Name" }, li);
       f.dish = field("input", { type: "text", value: r.dish || "", placeholder: "What are you bringing?" }, li);
-      f.size = $("size").cloneNode(true);
-      f.size.removeAttribute("id");
-      f.size.value = r.size || "Medium";
-      li.appendChild(f.size);
+      field("label", { className: "lbl", text: "About how many people will this feed?" }, li);
+      f.serves = field("input", { type: "number", min: 1, value: servesOf(r) || "" }, li);
       field("div", { className: "lbl", text: "This dish is (check only what you are sure of)" }, li);
       f.free = checkGroup(li, "free", r.free);
       f.note = field("input", { type: "text", value: r.note || "", placeholder: "Other notes (optional)" }, li);
@@ -508,13 +506,15 @@
         upd.slot = f.slot.value;
         upd.name = f.name.value.trim();
         upd.dish = f.dish.value.trim();
-        upd.size = f.size.value;
+        upd.serves = Math.max(0, parseInt(f.serves.value, 10) || 0);
         upd.free = picked(f.free);
         upd.note = f.note.value.trim();
         if (!upd.name || !upd.dish) return alert("Please enter a name and a dish.");
+        if (!upd.serves) return alert("Please enter about how many people it will feed.");
       }
       const data = { ...r, ...upd };
       delete data.key;
+      if (kind === "dishes") delete data.size;
       if (kind === "rsvps" && upd.eta) delete data.meals;
       save.disabled = true;
       save.textContent = "Saving...";
@@ -575,15 +575,17 @@
     const slot = $("slot").value;
     const name = $("name").value.trim();
     const dish = $("dish").value.trim();
-    const size = $("size").value;
+    const serves = Math.max(0, parseInt($("serves").value, 10) || 0);
     if (!name || !dish) return alert("Please enter your name and a dish.");
+    if (!serves) return alert("Please enter about how many people it will feed.");
     if (dishes.some(d => (d.name || "").toLowerCase() === name.toLowerCase() && (d.dish || "").toLowerCase() === dish.toLowerCase()) &&
         !confirm("Looks like you already added " + dish + ". Add it again?")) return;
     save("btn-dish", dishesRef,
-      { slot, name, dish, size, free: checked("free"), note: $("note").value.trim(), t: Date.now() },
+      { slot, name, dish, serves, free: checked("free"), note: $("note").value.trim(), t: Date.now() },
       "Got it, " + name + "! " + dish + " is on the list.",
       () => {
         $("dish").value = "";
+        $("serves").value = "";
         $("note").value = "";
         clearChecks("free");
         $("dish-box").open = false;
@@ -827,7 +829,7 @@
       let total = 0;
 
       mine.forEach(r => {
-        total += SERVES[r.size] || 0;
+        total += servesOf(r);
         if (isEditing("dishes", r)) { list.appendChild(buildEditor("dishes", r)); return; }
         const li = document.createElement("li");
         const nameEl = document.createElement("span");
@@ -835,10 +837,10 @@
         nameEl.textContent = r.name + ": ";
         li.appendChild(nameEl);
         li.appendChild(document.createTextNode(r.dish));
-        if (r.size) {
+        if (servesOf(r)) {
           const tag = document.createElement("span");
           tag.className = "size";
-          tag.textContent = r.size;
+          tag.textContent = "feeds about " + servesOf(r);
           li.appendChild(tag);
         }
         const tags = document.createElement("div");
@@ -867,14 +869,15 @@
 
       // How much food vs how many people
       const meter = $("meter-" + slot);
+      const goal = people * GOAL_PER_PERSON;
       if (!people) {
         meter.textContent = "Add RSVPs above to see how much food is needed.";
-      } else if (total >= people) {
-        meter.textContent = "Enough for everyone: about " + total + " servings for " + people + " people";
+      } else if (total >= goal) {
+        meter.textContent = "Looks well covered: dishes feed about " + total + " in total. Goal is about " + goal + " (" + GOAL_PER_PERSON + " servings for each of " + people + " people).";
       } else {
-        meter.textContent = "About " + total + " of " + people + " servings covered. Need about " + (people - total) + " more.";
+        meter.textContent = "Dishes feed about " + total + " in total. Goal is about " + goal + " (" + GOAL_PER_PERSON + " servings for each of " + people + " people), so about " + (goal - total) + " more is still needed.";
       }
-      $("fill-" + slot).style.width = people ? Math.min(100, total / people * 100) + "%" : "0%";
+      $("fill-" + slot).style.width = goal ? Math.min(100, total / goal * 100) + "%" : "0%";
     });
     if (editing) editing.rendered = true;
   }
