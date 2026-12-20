@@ -50,9 +50,16 @@
   .note { font-size:14px; color:#aebfb3; margin-top:4px; }
   .small { font-size:13px; color:#8aa092; margin-top:10px; }
   .empty { color:#8aa092; }
+  button:disabled { opacity:.6; }
+  #toast { position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:10; width:calc(100% - 32px); max-width:448px; box-sizing:border-box; padding:14px 16px; border-radius:10px; background:#1f6b3a; border:1px solid #5fc47f; color:#fff; font-size:16px; font-weight:600; text-align:center; box-shadow:0 6px 20px rgba(0,0,0,.6); display:none; }
+  #toast.warn { background:#6b4a1f; border-color:#e8c468; }
+  @keyframes flash { 0%,60% { background:#2f6b45; } 100% { background:transparent; } }
+  li.flash { animation:flash 3s ease-out; }
+  button.rm { width:auto; padding:4px 10px; font-size:13px; font-weight:400; background:transparent; color:#ff9d8f; border:1px solid #5a3a36; margin-top:6px; }
 </style>
 </head>
 <body>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <div class="card hero">
   <h1>🎄 Family Potluck 🎄</h1>
@@ -85,7 +92,7 @@
   <div class="lbl">Allergies or diets in your group (check all that apply)</div>
   <div class="checks" id="needs-box"></div>
   <input type="text" id="r-other" placeholder="Other allergies or diets (optional)">
-  <button onclick="addRsvp()">Add my group</button>
+  <button id="btn-rsvp" onclick="addRsvp()">Add my group</button>
 </div>
 
 <div class="card">
@@ -106,7 +113,7 @@
   <div class="lbl">This dish is (check only what you are sure of)</div>
   <div class="checks" id="free-box"></div>
   <input type="text" id="note" placeholder="Other notes, like contains walnuts (optional)">
-  <button onclick="addDish()">Add my dish</button>
+  <button id="btn-dish" onclick="addDish()">Add my dish</button>
   <div class="small">An unchecked box does not mean a dish is safe. Ask the cook if you are unsure.</div>
 </div>
 
@@ -132,7 +139,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  import { getDatabase, ref, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
   // PASTE YOUR FIREBASE CONFIG HERE
   const firebaseConfig = {
@@ -172,6 +179,71 @@
   const labelFor = (key, type) => { const o = OPTIONS.find(x => x.key === key); return o ? o[type] : key; };
   const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
 
+  // ---- Feedback helpers ----
+  let toastTimer;
+  function toast(msg, warn) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.className = warn ? "warn" : "";
+    t.style.display = "block";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.style.display = "none"; }, warn ? 9000 : 6000);
+  }
+
+  // Remember which entries were added from this device so only those get a Remove button
+  const MINE_KEY = "potluckMine";
+  function getMine() { try { return JSON.parse(localStorage.getItem(MINE_KEY)) || []; } catch (e) { return []; } }
+  function addMine(k) { try { localStorage.setItem(MINE_KEY, JSON.stringify(getMine().concat(k))); } catch (e) {} }
+
+  let flashKey = null;
+
+  async function save(btnId, listRef, data, okMsg, onDone) {
+    const btn = $(btnId);
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+    const pending = push(listRef, data);
+    flashKey = pending.key;
+    const slow = setTimeout(() => toast("Still saving... your signal may be weak. It will go through, so no need to tap again.", true), 6000);
+    try {
+      await pending;
+    } catch (e) {
+      clearTimeout(slow);
+      flashKey = null;
+      toast("Sorry, that did not save. Please try again.", true);
+      btn.disabled = false;
+      btn.textContent = label;
+      return;
+    }
+    clearTimeout(slow);
+    addMine(pending.key);
+    onDone();
+    toast("\u2705 " + okMsg);
+    btn.disabled = false;
+    btn.textContent = label;
+    const key = pending.key;
+    setTimeout(() => {
+      const el = document.querySelector('li[data-key="' + key + '"]');
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 300);
+    setTimeout(() => { if (flashKey === key) flashKey = null; }, 4000);
+  }
+
+  window.removeEntry = function (kind, key) {
+    if (!confirm("Remove this entry?")) return;
+    remove(ref(db, kind + "/" + key));
+    toast("Removed.");
+  };
+
+  function addRemove(li, kind, key) {
+    if (!key || !getMine().includes(key)) return;
+    const b = document.createElement("button");
+    b.className = "rm";
+    b.textContent = "Remove my entry";
+    b.onclick = () => window.removeEntry(kind, key);
+    li.appendChild(b);
+  }
+
   window.addRsvp = function () {
     const name = $("r-name").value.trim();
     const adults = Math.max(0, parseInt($("r-adults").value, 10) || 0);
@@ -180,12 +252,18 @@
     if (!name) return alert("Please enter your name.");
     if (adults + kids === 0) return alert("Please enter how many people are coming.");
     if (!meals.length) return alert("Please pick at least one meal.");
-    push(rsvpsRef, { name, adults, kids, meals, needs: checked("need"), other: $("r-other").value.trim(), t: Date.now() });
-    $("r-name").value = "";
-    $("r-adults").value = 1;
-    $("r-kids").value = 0;
-    $("r-other").value = "";
-    clearChecks("need");
+    if (rsvps.some(r => (r.name || "").toLowerCase() === name.toLowerCase()) &&
+        !confirm(name + " is already on the list. Add another entry anyway?")) return;
+    save("btn-rsvp", rsvpsRef,
+      { name, adults, kids, meals, needs: checked("need"), other: $("r-other").value.trim(), t: Date.now() },
+      "Got it, " + name + "! Your group is on the list.",
+      () => {
+        $("r-name").value = "";
+        $("r-adults").value = 1;
+        $("r-kids").value = 0;
+        $("r-other").value = "";
+        clearChecks("need");
+      });
   };
 
   window.addDish = function () {
@@ -194,10 +272,16 @@
     const dish = $("dish").value.trim();
     const size = $("size").value;
     if (!name || !dish) return alert("Please enter your name and a dish.");
-    push(dishesRef, { slot, name, dish, size, free: checked("free"), note: $("note").value.trim(), t: Date.now() });
-    $("dish").value = "";
-    $("note").value = "";
-    clearChecks("free");
+    if (dishes.some(d => (d.name || "").toLowerCase() === name.toLowerCase() && (d.dish || "").toLowerCase() === dish.toLowerCase()) &&
+        !confirm("Looks like you already added " + dish + ". Add it again?")) return;
+    save("btn-dish", dishesRef,
+      { slot, name, dish, size, free: checked("free"), note: $("note").value.trim(), t: Date.now() },
+      "Got it, " + name + "! " + dish + " is on the list.",
+      () => {
+        $("dish").value = "";
+        $("note").value = "";
+        clearChecks("free");
+      });
   };
 
   function renderAlerts() {
@@ -305,6 +389,9 @@
         needsRow.appendChild(t);
       }
       li.appendChild(needsRow);
+      li.dataset.key = r.key;
+      if (r.key === flashKey) li.className = "flash";
+      addRemove(li, "rsvps", r.key);
       fam.appendChild(li);
     });
 
@@ -359,6 +446,9 @@
           n.textContent = r.note;
           li.appendChild(n);
         }
+        li.dataset.key = r.key;
+        if (r.key === flashKey) li.className = "flash";
+        addRemove(li, "dishes", r.key);
         list.appendChild(li);
       });
 
@@ -381,14 +471,14 @@
 
   onValue(rsvpsRef, snap => {
     rsvps = [];
-    snap.forEach(c => { rsvps.push(c.val()); });
+    snap.forEach(c => { rsvps.push({ ...c.val(), key: c.key }); });
     rsvps.sort((a, b) => a.t - b.t);
     render();
   });
 
   onValue(dishesRef, snap => {
     dishes = [];
-    snap.forEach(c => { dishes.push(c.val()); });
+    snap.forEach(c => { dishes.push({ ...c.val(), key: c.key }); });
     dishes.sort((a, b) => a.t - b.t);
     render();
   });
