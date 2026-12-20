@@ -90,6 +90,11 @@
   .heads { font-size:14px; color:var(--muted); margin:0 0 10px; }
   .heads b { color:var(--gold); }
   .who-line { font-size:14px; color:var(--muted); margin-bottom:6px; }
+  li.editing { background:var(--stat); border:1px solid var(--line); border-radius:10px; padding:12px; margin:8px 0; }
+  button.ed { width:auto; padding:4px 10px; font-size:13px; font-weight:400; background:transparent; color:var(--muted); border:1px solid var(--line); margin:6px 6px 0 0; }
+  .btnrow { display:flex; gap:8px; margin-top:10px; align-items:center; }
+  .btnrow button { margin:0; }
+  .btnrow .grow { flex:1; }
   .theme-hint { font-size:13px; color:var(--muted2); margin:-4px 0 10px; }
 </style>
 </head>
@@ -395,13 +400,129 @@
     toast("Removed.");
   };
 
-  function addRemove(li, kind, key) {
-    if (!key || !getMine().includes(key)) return;
+  // ---- Editing entries ----
+  let editing = null;
+  const isEditing = (kind, r) => editing && editing.kind === kind && editing.key === r.key;
+
+  function addRemove(li, kind, key, r) {
+    if (!key) return;
+    const e = document.createElement("button");
+    e.className = "ed";
+    e.textContent = "\u270f\ufe0f Edit";
+    e.onclick = () => { editing = { kind, key, rendered: false }; render(); };
+    li.appendChild(e);
     const b = document.createElement("button");
     b.className = "rm";
-    b.textContent = "Remove my entry";
+    b.textContent = "Remove";
     b.onclick = () => window.removeEntry(kind, key);
     li.appendChild(b);
+  }
+
+  function field(tag, attrs, parent) {
+    const el = document.createElement(tag);
+    Object.keys(attrs).forEach(k => { if (k === "text") el.textContent = attrs[k]; else el[k] = attrs[k]; });
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function checkGroup(parent, type, selected) {
+    const box = field("div", { className: "checks" }, parent);
+    OPTIONS.forEach(o => {
+      const lab = field("label", {}, box);
+      const cb = field("input", { type: "checkbox", value: o.key, checked: (selected || []).includes(o.key) }, lab);
+      lab.appendChild(document.createTextNode(" " + o[type]));
+    });
+    return box;
+  }
+  const picked = box => Array.from(box.querySelectorAll("input:checked")).map(el => el.value);
+
+  function buildEditor(kind, r) {
+    const li = document.createElement("li");
+    li.className = "editing";
+    li.dataset.key = r.key;
+    const f = {};
+    if (kind === "rsvps") {
+      field("div", { className: "lbl", text: "Editing this family" }, li);
+      f.name = field("input", { type: "text", value: r.name || "", placeholder: "Name" }, li);
+      const row = field("div", { className: "row" }, li);
+      const c1 = field("div", {}, row), c2 = field("div", {}, row);
+      field("label", { className: "lbl", text: "Adults (and kids 11+)" }, c1);
+      f.adults = field("input", { type: "number", min: 0, value: r.adults || 0 }, c1);
+      field("label", { className: "lbl", text: "Kids 10 and under" }, c2);
+      f.kids = field("input", { type: "number", min: 0, value: r.kids || 0 }, c2);
+      field("label", { className: "lbl", text: "Arrival time" }, li);
+      f.eta = etaSelect.cloneNode(true);
+      f.eta.removeAttribute("id");
+      f.eta.value = r.eta || "";
+      li.appendChild(f.eta);
+      field("div", { className: "lbl", text: "Allergies or diets" }, li);
+      f.needs = checkGroup(li, "need", r.needs);
+      f.other = field("input", { type: "text", value: r.other || "", placeholder: "Other allergies or diets (optional)" }, li);
+    } else {
+      field("div", { className: "lbl", text: "Editing this dish" }, li);
+      f.slot = field("select", {}, li);
+      SLOTS.forEach(sl => { const o = field("option", { value: sl, text: SLOT_NAMES[sl] }, f.slot); });
+      f.slot.value = r.slot || "appetizers";
+      f.name = field("input", { type: "text", value: r.name || "", placeholder: "Name" }, li);
+      f.dish = field("input", { type: "text", value: r.dish || "", placeholder: "What are you bringing?" }, li);
+      f.size = $("size").cloneNode(true);
+      f.size.removeAttribute("id");
+      f.size.value = r.size || "Medium";
+      li.appendChild(f.size);
+      field("div", { className: "lbl", text: "This dish is (check only what you are sure of)" }, li);
+      f.free = checkGroup(li, "free", r.free);
+      f.note = field("input", { type: "text", value: r.note || "", placeholder: "Other notes (optional)" }, li);
+    }
+    const row = field("div", { className: "btnrow" }, li);
+    const save = field("button", { className: "grow", text: "Save changes" }, row);
+    const cancel = field("button", { className: "ed", text: "Cancel" }, row);
+    const del = field("button", { className: "rm", text: "Remove" }, row);
+    const finish = () => { editing = null; render(); };
+    cancel.onclick = finish;
+    del.onclick = () => {
+      if (!confirm("Remove this entry?")) return;
+      remove(ref(db, base + kind + "/" + r.key));
+      toast("Removed.");
+      finish();
+    };
+    save.onclick = async () => {
+      const upd = {};
+      if (kind === "rsvps") {
+        upd.name = f.name.value.trim();
+        upd.adults = Math.max(0, parseInt(f.adults.value, 10) || 0);
+        upd.kids = Math.max(0, parseInt(f.kids.value, 10) || 0);
+        upd.eta = f.eta.value;
+        upd.needs = picked(f.needs);
+        upd.other = f.other.value.trim();
+        if (!upd.name) return alert("Please enter a name.");
+        if (upd.adults + upd.kids === 0) return alert("Please enter how many people are coming.");
+      } else {
+        upd.slot = f.slot.value;
+        upd.name = f.name.value.trim();
+        upd.dish = f.dish.value.trim();
+        upd.size = f.size.value;
+        upd.free = picked(f.free);
+        upd.note = f.note.value.trim();
+        if (!upd.name || !upd.dish) return alert("Please enter a name and a dish.");
+      }
+      const data = { ...r, ...upd };
+      delete data.key;
+      if (kind === "rsvps" && upd.eta) delete data.meals;
+      save.disabled = true;
+      save.textContent = "Saving...";
+      try {
+        await set(ref(db, base + kind + "/" + r.key), data);
+      } catch (e) {
+        toast("Sorry, that did not save. Please try again.", true);
+        save.disabled = false;
+        save.textContent = "Save changes";
+        return;
+      }
+      flashKey = r.key;
+      toast("\u2705 Saved.");
+      finish();
+      setTimeout(() => { if (flashKey === r.key) flashKey = null; }, 4000);
+    };
+    return li;
   }
 
   window.addRsvp = function () {
@@ -582,6 +703,7 @@
   }
 
   function render() {
+    if (editing && editing.rendered) { editing.dirty = true; return; }
     renderAlerts();
 
     // Totals at the top
@@ -620,6 +742,7 @@
       return (x == null ? 9999 : x) - (y == null ? 9999 : y) || (a.t || 0) - (b.t || 0);
     });
     byEta.forEach(r => {
+      if (isEditing("rsvps", r)) { fam.appendChild(buildEditor("rsvps", r)); return; }
       const li = document.createElement("li");
       const nameEl = document.createElement("span");
       nameEl.className = "who";
@@ -648,7 +771,7 @@
       li.appendChild(needsRow);
       li.dataset.key = r.key;
       if (r.key === flashKey) li.className = "flash";
-      addRemove(li, "rsvps", r.key);
+      addRemove(li, "rsvps", r.key, r);
       fam.appendChild(li);
     });
 
@@ -681,6 +804,7 @@
 
       mine.forEach(r => {
         total += SERVES[r.size] || 0;
+        if (isEditing("dishes", r)) { list.appendChild(buildEditor("dishes", r)); return; }
         const li = document.createElement("li");
         const nameEl = document.createElement("span");
         nameEl.className = "who";
@@ -709,7 +833,7 @@
         }
         li.dataset.key = r.key;
         if (r.key === flashKey) li.className = "flash";
-        addRemove(li, "dishes", r.key);
+        addRemove(li, "dishes", r.key, r);
         list.appendChild(li);
       });
 
@@ -728,6 +852,7 @@
       }
       $("fill-" + slot).style.width = people ? Math.min(100, total / people * 100) + "%" : "0%";
     });
+    if (editing) editing.rendered = true;
   }
 
   if (!showHome) {
