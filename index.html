@@ -89,7 +89,9 @@
   .alert[open] > summary { margin-bottom:8px; }
   .heads { font-size:14px; color:var(--muted); margin:0 0 10px; }
   .heads b { color:var(--gold); }
-  .who-line { font-size:14px; color:var(--muted); margin-bottom:6px; }
+  button.stat.tap { width:auto; font-family:inherit; font-weight:400; color:inherit; cursor:pointer; margin:0; }
+  button.stat.tap .lab { color:var(--gold); }
+  button.stat.tap[aria-expanded="true"] { border-color:var(--gold); }
   li.editing { background:var(--stat); border:1px solid var(--line); border-radius:10px; padding:12px; margin:8px 0; }
   button.ed { width:auto; padding:4px 10px; font-size:13px; font-weight:400; background:transparent; color:var(--muted); border:1px solid var(--line); margin:6px 6px 0 0; }
   .btnrow { display:flex; gap:8px; margin-top:10px; align-items:center; }
@@ -154,6 +156,10 @@
     </div>
   <div class="totals" id="totals" style="margin-top:14px"></div>
   <div class="bymeal" id="by-meal"></div>
+  <div id="fam-panel" style="display:none">
+    <h2 style="margin-top:6px">Families coming</h2>
+    <ul id="families" style="margin-top:4px"><li class="empty">Loading...</li></ul>
+  </div>
   <details class="alert" id="alert-top" style="display:none"></details>
 </div>
 
@@ -199,9 +205,6 @@
 
 <div class="card">
   <h2><span id="ico-app">❄️</span> Appetizers</h2>
-  <div class="coming" id="coming-appetizers"></div>
-  <div class="who-line" id="who-appetizers"></div>
-  <div class="needs" id="needs-appetizers"></div>
   <div class="meter" id="meter-appetizers"></div>
   <div class="bar"><div class="fill" id="fill-appetizers"></div></div>
   <ul id="list-appetizers"><li class="empty">Loading...</li></ul>
@@ -209,17 +212,9 @@
 
 <div class="card">
   <h2><span id="ico-din">⭐</span> Dinner</h2>
-  <div class="coming" id="coming-dinner"></div>
-  <div class="who-line" id="who-dinner"></div>
-  <div class="needs" id="needs-dinner"></div>
   <div class="meter" id="meter-dinner"></div>
   <div class="bar"><div class="fill" id="fill-dinner"></div></div>
   <ul id="list-dinner"><li class="empty">Loading...</li></ul>
-</div>
-
-<div class="card">
-  <h2>Families coming</h2>
-  <ul id="families" style="margin-top:8px"><li class="empty">Loading...</li></ul>
 </div>
 
 <div class="card">
@@ -410,6 +405,7 @@
 
   // ---- Editing entries ----
   let editing = null;
+  let famOpen = false;
   const isEditing = (kind, r) => editing && editing.kind === kind && editing.key === r.key;
 
   // Only the phone or browser that added an entry gets Edit and Remove for it
@@ -418,7 +414,7 @@
     const e = document.createElement("button");
     e.className = "ed";
     e.textContent = "\u270f\ufe0f Edit";
-    e.onclick = () => { editing = { kind, key, rendered: false }; render(); };
+    e.onclick = () => { editing = { kind, key, rendered: false }; if (kind === "rsvps") famOpen = true; render(); };
     li.appendChild(e);
     const b = document.createElement("button");
     b.className = "rm";
@@ -737,15 +733,20 @@
     const allKids = rsvps.reduce((n, r) => n + (r.kids || 0), 0);
     const totals = $("totals");
     totals.innerHTML = "";
-    [["Families", rsvps.length], ["People", allAdults + allKids], ["Adults", allAdults], ["Kids 10 and under", allKids]].forEach(([label, num]) => {
-      const box = document.createElement("div");
-      box.className = "stat";
+    [["Families", rsvps.length, true], ["People", allAdults + allKids, true], ["Adults", allAdults], ["Kids 10 and under", allKids]].forEach(([label, num, tap]) => {
+      const box = document.createElement(tap ? "button" : "div");
+      box.className = "stat" + (tap ? " tap" : "");
+      if (tap) {
+        box.setAttribute("aria-expanded", famOpen ? "true" : "false");
+        box.setAttribute("aria-controls", "fam-panel");
+        box.onclick = () => { famOpen = !famOpen; render(); };
+      }
       const n = document.createElement("div");
       n.className = "num";
       n.textContent = num;
       const l = document.createElement("div");
       l.className = "lab";
-      l.textContent = label;
+      l.textContent = label + (tap ? (famOpen ? " \u25b4" : " \u25be") : "");
       box.appendChild(n);
       box.appendChild(l);
       totals.appendChild(box);
@@ -755,7 +756,8 @@
       const g = rsvps.filter(r => mealsFor(r).includes(s));
       return SLOT_NAMES[s] + ": " + g.reduce((n, r) => n + (r.adults || 0) + (r.kids || 0), 0);
     });
-    $("by-meal").textContent = rsvps.length ? perMeal.join(" \u00b7 ") : "";
+    $("by-meal").textContent = rsvps.length ? perMeal.join(" people \u00b7 ") + " people" : "";
+    $("fam-panel").style.display = famOpen ? "block" : "none";
 
     // List of families
     const fam = $("families");
@@ -807,20 +809,6 @@
       const adults = going.reduce((n, r) => n + (r.adults || 0), 0);
       const kids = going.reduce((n, r) => n + (r.kids || 0), 0);
       const people = adults + kids;
-
-      $("coming-" + slot).textContent = people
-        ? "Coming: " + people + " people (" + adults + " adults, " + kids + " kids 10 and under)"
-        : "Nobody has RSVP'd yet.";
-
-      const whoTxt = going.slice().sort((a, b) => (toMin(a.eta) ?? 9999) - (toMin(b.eta) ?? 9999))
-        .map(r => r.name + " (" + ((r.adults || 0) + (r.kids || 0)) + (toMin(r.eta) != null ? ", " + fmtMin(toMin(r.eta)) : "") + ")").join(", ");
-      $("who-" + slot).textContent = whoTxt ? "Who: " + whoTxt : "";
-
-      const tally = {};
-      going.forEach(r => (r.needs || []).forEach(k => { (tally[k] = tally[k] || []).push(r.name); }));
-      const parts = Object.keys(tally).map(k => labelFor(k, "need") + " (" + tally[k].join(", ") + ")");
-      going.filter(r => r.other).forEach(r => parts.push("Other: " + r.other + " (" + r.name + ")"));
-      $("needs-" + slot).textContent = parts.length ? "Allergies and diets to plan for: " + parts.join(", ") : "";
 
       // Dishes for this meal
       const list = $("list-" + slot);
