@@ -205,15 +205,11 @@
 
 <div class="card">
   <h2><span id="ico-app">❄️</span> Appetizers</h2>
-  <div class="meter" id="meter-appetizers"></div>
-  <div class="bar"><div class="fill" id="fill-appetizers"></div></div>
   <ul id="list-appetizers"><li class="empty">Loading...</li></ul>
 </div>
 
 <div class="card">
   <h2><span id="ico-din">⭐</span> Dinner</h2>
-  <div class="meter" id="meter-dinner"></div>
-  <div class="bar"><div class="fill" id="fill-dinner"></div></div>
   <ul id="list-dinner"><li class="empty">Loading...</li></ul>
 </div>
 
@@ -854,18 +850,6 @@
       if (!mine.length) {
         list.innerHTML = '<li class="empty">Nobody yet. Be the first!</li>';
       }
-
-      // How much food vs how many people
-      const meter = $("meter-" + slot);
-      const goal = people * GOAL_PER_PERSON;
-      if (!people) {
-        meter.textContent = "Add RSVPs above to see how much food is needed.";
-      } else if (total >= goal) {
-        meter.textContent = "Looks well covered: dishes feed about " + total + " in total. Goal is about " + goal + " (" + GOAL_PER_PERSON + " servings for each of " + people + " people).";
-      } else {
-        meter.textContent = "Dishes feed about " + total + " in total. Goal is about " + goal + " (" + GOAL_PER_PERSON + " servings for each of " + people + " people), so about " + (goal - total) + " more is still needed.";
-      }
-      $("fill-" + slot).style.width = goal ? Math.min(100, total / goal * 100) + "%" : "0%";
     });
     if (editing) editing.rendered = true;
   }
