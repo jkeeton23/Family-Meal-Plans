@@ -18,6 +18,12 @@
   h1 { margin:0 0 4px; font-size:26px; color:#f2d27a; }
   h2 { margin:0 0 4px; font-size:19px; color:#f3ede2; }
   .when { color:#ff9d8f; font-weight:600; margin-bottom:14px; }
+  .info { margin:0 0 14px; font-size:16px; line-height:1.6; }
+  .info a { color:#f2d27a; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+  .info .hint { font-size:12px; color:#8aa092; }
+  .info .unset { color:#8aa092; }
+  #edit-box { display:none; margin-top:10px; }
+  button.link { width:auto; padding:6px 12px; font-size:13px; font-weight:400; background:transparent; color:#c8d6cc; border:1px solid #34503f; margin-top:6px; }
   input[type=text], input[type=number], select { width:100%; box-sizing:border-box; padding:12px; font-size:16px; margin-bottom:10px; border:1px solid #34503f; border-radius:8px; background:#0f1a14; color:#f3ede2; }
   input::placeholder { color:#7f9686; }
   button { width:100%; padding:14px; font-size:17px; font-weight:600; background:#c8342c; color:#fff; border:1px solid #e8c468; border-radius:8px; }
@@ -63,7 +69,17 @@
 
 <div class="card hero">
   <h1>🎄 Family Potluck 🎄</h1>
-  <div class="when">Saturday, December 26</div>
+  <div class="when" style="margin-bottom:8px">Saturday, December 26</div>
+  <div class="info">
+    <div>📍 <span id="loc-view"></span></div>
+    <div>🍽️ Main course: <span id="time-view"></span></div>
+    <button class="link" id="btn-edit" onclick="toggleEdit()">✏️ Edit location and time</button>
+    <div id="edit-box">
+      <input type="text" id="e-loc" placeholder="Address, like 123 Main St, Springfield, MO">
+      <input type="text" id="e-time" placeholder="Main course time, like about 5:30 PM">
+      <button id="btn-event" onclick="saveEvent()">Save for everyone</button>
+    </div>
+  </div>
   <div class="totals" id="totals"></div>
   <div class="bymeal" id="by-meal"></div>
   <div class="alert" id="alert-top" style="display:none"></div>
@@ -139,7 +155,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getDatabase, ref, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+  import { getDatabase, ref, push, remove, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
   // PASTE YOUR FIREBASE CONFIG HERE
   const firebaseConfig = {
@@ -165,6 +181,8 @@
   const db = getDatabase(initializeApp(firebaseConfig));
   const dishesRef = ref(db, "dishes");
   const rsvpsRef = ref(db, "rsvps");
+  const eventRef = ref(db, "event");
+  let eventInfo = {};
   const $ = id => document.getElementById(id);
   let rsvps = [];
   let dishes = [];
@@ -282,6 +300,55 @@
         $("note").value = "";
         clearChecks("free");
       });
+  };
+
+  function renderEvent() {
+    const loc = (eventInfo.location || "").trim();
+    const lv = $("loc-view");
+    lv.innerHTML = "";
+    if (loc) {
+      const a = document.createElement("a");
+      a.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(loc);
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = loc;
+      lv.appendChild(a);
+      const h = document.createElement("span");
+      h.className = "hint";
+      h.textContent = " (tap for map)";
+      lv.appendChild(h);
+    } else {
+      lv.innerHTML = '<span class="unset">Location coming soon</span>';
+    }
+    const tv = $("time-view");
+    const t = (eventInfo.mainTime || "").trim();
+    tv.textContent = t || "time coming soon";
+    tv.className = t ? "" : "unset";
+  }
+
+  window.toggleEdit = function () {
+    const box = $("edit-box");
+    const open = box.style.display !== "block";
+    box.style.display = open ? "block" : "none";
+    if (open) {
+      $("e-loc").value = eventInfo.location || "";
+      $("e-time").value = eventInfo.mainTime || "";
+    }
+  };
+
+  window.saveEvent = async function () {
+    const btn = $("btn-event");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+    try {
+      await set(eventRef, { location: $("e-loc").value.trim(), mainTime: $("e-time").value.trim() });
+      $("edit-box").style.display = "none";
+      toast("\u2705 Location and time updated for everyone.");
+    } catch (e) {
+      toast("Sorry, that did not save. Please try again.", true);
+    }
+    btn.disabled = false;
+    btn.textContent = "Save for everyone";
   };
 
   function renderAlerts() {
@@ -468,6 +535,12 @@
       $("fill-" + slot).style.width = people ? Math.min(100, total / people * 100) + "%" : "0%";
     });
   }
+
+  onValue(eventRef, snap => {
+    eventInfo = snap.val() || {};
+    renderEvent();
+  });
+  renderEvent();
 
   onValue(rsvpsRef, snap => {
     rsvps = [];
