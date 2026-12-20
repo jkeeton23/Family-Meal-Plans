@@ -7,75 +7,120 @@
 <title>Family Potluck</title>
 <style>
   :root { color-scheme: dark; }
-  body { font-family: -apple-system, Helvetica, Arial, sans-serif; background:linear-gradient(180deg,#0b1510 0%,#12241a 100%) fixed; margin:0; padding:16px; color:#f3ede2; }
+  body { font-family: -apple-system, Helvetica, Arial, sans-serif; background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 100%) fixed; margin:0; padding:16px; color:var(--text); }
   body::before { content:""; position:fixed; top:0; right:0; bottom:0; left:0; pointer-events:none; opacity:.5;
-    background-image: radial-gradient(2px 2px at 20px 30px,#fff,transparent), radial-gradient(2px 2px at 80px 120px,#fff,transparent), radial-gradient(1.5px 1.5px at 150px 60px,#fff,transparent), radial-gradient(2px 2px at 200px 180px,#fff,transparent), radial-gradient(1.5px 1.5px at 120px 220px,#fff,transparent);
+    background-image: radial-gradient(2px 2px at 20px 30px,var(--d1),transparent), radial-gradient(2px 2px at 80px 120px,var(--d2),transparent), radial-gradient(1.5px 1.5px at 150px 60px,var(--d3),transparent), radial-gradient(2px 2px at 200px 180px,var(--d1),transparent), radial-gradient(1.5px 1.5px at 120px 220px,var(--d2),transparent);
     background-size:240px 260px; animation:snow 14s linear infinite; }
   @keyframes snow { from { background-position:0 0; } to { background-position:40px 260px; } }
   @media (prefers-reduced-motion: reduce) { body::before { animation:none; } }
-  .card { position:relative; z-index:1; max-width:480px; margin:0 auto 16px; background:#17261d; border:1px solid #2c4636; border-radius:14px; padding:20px; box-shadow:0 4px 14px rgba(0,0,0,.45); }
-  .hero::before { content:""; display:block; height:8px; margin:-20px -20px 14px; border-radius:14px 14px 0 0; background:repeating-linear-gradient(45deg,#c8342c 0 12px,#f3ede2 12px 24px); }
-  h1 { margin:0 0 4px; font-size:26px; color:#f2d27a; }
-  h2 { margin:0 0 4px; font-size:19px; color:#f3ede2; }
-  .when { color:#ff9d8f; font-weight:600; margin-bottom:14px; }
+  .card { position:relative; z-index:1; max-width:480px; margin:0 auto 16px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; box-shadow:0 4px 14px rgba(0,0,0,.45); }
+  .hero::before { content:""; display:block; height:8px; margin:-20px -20px 14px; border-radius:14px 14px 0 0; background:repeating-linear-gradient(45deg,var(--s1) 0 12px,var(--s2) 12px 24px); }
+  h1 { margin:0 0 4px; font-size:26px; color:var(--gold); }
+  h2 { margin:0 0 4px; font-size:19px; color:var(--text); }
+  .when { color:var(--hot); font-weight:600; margin-bottom:14px; }
   .info { margin:0 0 14px; font-size:16px; line-height:1.6; }
-  .info a { color:#f2d27a; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
-  .info .hint { font-size:12px; color:#8aa092; }
-  .info .unset { color:#8aa092; }
+  .info a { color:var(--gold); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+  .info .hint { font-size:12px; color:var(--muted2); }
+  .info .unset { color:var(--muted2); }
   #edit-box { display:none; margin-top:10px; }
-  button.link { width:auto; padding:6px 12px; font-size:13px; font-weight:400; background:transparent; color:#c8d6cc; border:1px solid #34503f; margin-top:6px; }
-  input[type=text], input[type=number], select { width:100%; box-sizing:border-box; padding:12px; font-size:16px; margin-bottom:10px; border:1px solid #34503f; border-radius:8px; background:#0f1a14; color:#f3ede2; }
-  input::placeholder { color:#7f9686; }
-  button { width:100%; padding:14px; font-size:17px; font-weight:600; background:#c8342c; color:#fff; border:1px solid #e8c468; border-radius:8px; }
+  button.link { width:auto; padding:6px 12px; font-size:13px; font-weight:400; background:transparent; color:var(--muted); border:1px solid var(--fline); margin-top:6px; }
+  input[type=text], input[type=number], input[type=date], select { width:100%; box-sizing:border-box; padding:12px; font-size:16px; margin-bottom:10px; border:1px solid var(--fline); border-radius:8px; background:var(--field); color:var(--text); }
+  input::placeholder { color:var(--muted2); }
+  button { width:100%; padding:14px; font-size:17px; font-weight:600; background:var(--btn); color:#fff; border:1px solid var(--gold); border-radius:8px; }
   .row { display:flex; gap:10px; }
   .row > div { flex:1; }
-  .lbl { display:block; font-size:14px; color:#c8d6cc; margin:0 0 6px; }
+  .lbl { display:block; font-size:14px; color:var(--muted); margin:0 0 6px; }
   .checks { display:flex; flex-wrap:wrap; gap:6px 16px; margin-bottom:12px; }
   .checks label { display:flex; align-items:center; gap:6px; font-size:15px; }
-  .checks input { width:auto; margin:0; accent-color:#c8342c; }
+  .checks input { width:auto; margin:0; accent-color:var(--btn); }
   .totals { display:flex; gap:8px; margin:4px 0 8px; }
-  .stat { flex:1; background:#223a2b; border:1px solid #2f4d3b; border-radius:10px; padding:10px 4px; text-align:center; }
-  .num { font-size:26px; font-weight:700; color:#f2d27a; }
-  .lab { font-size:12px; color:#c8d6cc; }
-  .bymeal { font-size:14px; color:#c8d6cc; margin-bottom:14px; }
-  .alert { background:#2d2418; border:1px solid #5a4521; border-radius:10px; padding:12px; margin:10px 0 14px; font-size:14px; color:#f3ede2; }
-  .alert-title { font-weight:700; color:#f2d27a; margin-bottom:6px; }
+  .stat { flex:1; background:var(--stat); border:1px solid var(--line); border-radius:10px; padding:10px 4px; text-align:center; }
+  .num { font-size:26px; font-weight:700; color:var(--gold); }
+  .lab { font-size:12px; color:var(--muted); }
+  .bymeal { font-size:14px; color:var(--muted); margin-bottom:14px; }
+  .alert { background:var(--alertbg); border:1px solid var(--alertline); border-radius:10px; padding:12px; margin:10px 0 14px; font-size:14px; color:var(--text); }
+  .alert-title { font-weight:700; color:var(--gold); margin-bottom:6px; }
   .alert .item { margin-bottom:6px; }
-  .alert .tip { color:#b8a888; margin-top:6px; }
+  .alert .tip { color:var(--muted); margin-top:6px; }
   .coming { font-weight:600; margin-bottom:4px; }
-  .needs { font-size:14px; color:#ff9d8f; margin-bottom:6px; }
-  .meter { font-size:14px; color:#c8d6cc; margin:6px 0 4px; }
-  .bar { height:10px; background:#0f1a14; border-radius:5px; overflow:hidden; border:1px solid #2c4636; }
+  .needs { font-size:14px; color:var(--hot); margin-bottom:6px; }
+  .meter { font-size:14px; color:var(--muted); margin:6px 0 4px; }
+  .bar { height:10px; background:var(--field); border-radius:5px; overflow:hidden; border:1px solid var(--line); }
   .fill { height:100%; width:0; background:linear-gradient(90deg,#2f8f4e,#5fc47f); }
   ul { list-style:none; padding:0; margin:14px 0 0; }
-  li { padding:10px 0; border-bottom:1px solid #2c4636; }
-  .who { font-weight:600; color:#f2d27a; }
-  .size { font-size:13px; background:#3a3320; color:#f2d27a; border-radius:10px; padding:2px 8px; margin-left:6px; white-space:nowrap; }
+  li { padding:10px 0; border-bottom:1px solid var(--line); }
+  .who { font-weight:600; color:var(--gold); }
+  .size { font-size:13px; background:var(--alertbg); color:var(--gold); border-radius:10px; padding:2px 8px; margin-left:6px; white-space:nowrap; }
   .tag { display:inline-block; font-size:12px; background:#1f4a31; color:#b9f0c8; border-radius:10px; padding:2px 8px; margin:4px 4px 0 0; }
   .needtag { display:inline-block; font-size:12px; background:#4a1f1c; color:#ffc9c2; border-radius:10px; padding:2px 8px; margin:4px 4px 0 0; }
-  .note { font-size:14px; color:#aebfb3; margin-top:4px; }
-  .small { font-size:13px; color:#8aa092; margin-top:10px; }
-  .empty { color:#8aa092; }
+  .note { font-size:14px; color:var(--muted); margin-top:4px; }
+  .small { font-size:13px; color:var(--muted2); margin-top:10px; }
+  .empty { color:var(--muted2); }
   button:disabled { opacity:.6; }
   #toast { position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:10; width:calc(100% - 32px); max-width:448px; box-sizing:border-box; padding:14px 16px; border-radius:10px; background:#1f6b3a; border:1px solid #5fc47f; color:#fff; font-size:16px; font-weight:600; text-align:center; box-shadow:0 6px 20px rgba(0,0,0,.6); display:none; }
   #toast.warn { background:#6b4a1f; border-color:#e8c468; }
   @keyframes flash { 0%,60% { background:#2f6b45; } 100% { background:transparent; } }
   li.flash { animation:flash 3s ease-out; }
-  button.rm { width:auto; padding:4px 10px; font-size:13px; font-weight:400; background:transparent; color:#ff9d8f; border:1px solid #5a3a36; margin-top:6px; }
+  button.rm { width:auto; padding:4px 10px; font-size:13px; font-weight:400; background:transparent; color:var(--hot); border:1px solid var(--line); margin-top:6px; }
+
+  /* ---- Themes ---- */
+  body, body[data-theme="christmas"] { --bg1:#0b1510; --bg2:#12241a; --card:#17261d; --line:#2c4636; --fline:#34503f; --field:#0f1a14; --text:#f3ede2; --gold:#f2d27a; --hot:#ff9d8f; --btn:#c8342c; --muted:#c8d6cc; --muted2:#8aa092; --stat:#223a2b; --alertbg:#2d2418; --alertline:#5a4521; --s1:#c8342c; --s2:#f3ede2; --d1:#fff; --d2:#fff; --d3:#fff; --tagbg:#1f4a31; --tagfg:#b9f0c8; --needbg:#4a1f1c; --needfg:#ffc9c2; }
+  body[data-theme="birthday"] { --bg1:#1a0f2e; --bg2:#2a1646; --card:#2b1a47; --line:#4a3170; --fline:#5b3d87; --field:#1d1233; --text:#fdf2ff; --gold:#ffd84d; --hot:#ff8fd0; --btn:#d6389a; --muted:#dcc9f2; --muted2:#a791c7; --stat:#3a2461; --alertbg:#3a2450; --alertline:#6a4a99; --s1:#ff5fb0; --s2:#ffd84d; --d1:#ff8fd0; --d2:#ffd84d; --d3:#6fe3ff; --tagbg:#1f4a5a; --tagfg:#b9f0ff; --needbg:#552047; --needfg:#ffc9ea; }
+  body[data-theme="july4"] { --bg1:#0a1226; --bg2:#101e40; --card:#14223f; --line:#2b3f6b; --fline:#385083; --field:#0c1730; --text:#f4f6fb; --gold:#ffffff; --hot:#ff8d8d; --btn:#c8202c; --muted:#c5d0e8; --muted2:#8a9bc0; --stat:#1d3160; --alertbg:#2a2438; --alertline:#4f4a78; --s1:#c8202c; --s2:#f4f6fb; --d1:#fff; --d2:#ff6b6b; --d3:#7fb2ff; --tagbg:#1d3a6e; --tagfg:#c6dcff; --needbg:#4a1f26; --needfg:#ffc9cf; }
+  body[data-theme="plain"] { --bg1:#10151c; --bg2:#1a232e; --card:#1c2733; --line:#33445a; --fline:#3d516a; --field:#121a24; --text:#eef2f7; --gold:#f2d27a; --hot:#ff9d8f; --btn:#3d7be0; --muted:#c3cfdd; --muted2:#8798ad; --stat:#25364a; --alertbg:#2b2a22; --alertline:#5a5230; --s1:#3d7be0; --s2:#eef2f7; --d1:#fff; --d2:#fff; --d3:#fff; --tagbg:#1f4a45; --tagfg:#b9f0e6; --needbg:#4a2a1c; --needfg:#ffd6c2; }
+  .tag { background:var(--tagbg) !important; color:var(--tagfg) !important; }
+  .needtag { background:var(--needbg) !important; color:var(--needfg) !important; }
+  a { color:var(--gold); }
+  .evrow { padding:12px 0; border-bottom:1px solid var(--line); }
+  .evrow a { font-weight:700; font-size:17px; }
+  .evrow .note { margin-top:2px; }
+  .theme-hint { font-size:13px; color:var(--muted2); margin:-4px 0 10px; }
 </style>
 </head>
-<body>
+<body data-theme="plain">
 <div id="toast" role="status" aria-live="polite"></div>
 
+<div id="home" style="display:none">
+  <div class="card hero">
+    <h1>🍽️ Family Potluck</h1>
+    <div class="when">Sign-ups for every family event</div>
+    <h2>Upcoming events</h2>
+    <div id="ev-upcoming"><div class="empty">Loading...</div></div>
+  </div>
+  <div class="card">
+    <h2>Start a new event</h2>
+    <input type="text" id="n-name" placeholder="Event name, like Emma's Birthday">
+    <label class="lbl" for="n-date">Date</label>
+    <input type="date" id="n-date">
+    <input type="text" id="n-host" placeholder="Host name (optional)">
+    <label class="lbl" for="n-theme">Theme</label>
+    <select id="n-theme"></select>
+    <button id="btn-new" onclick="createEvent()">Create event</button>
+    <div class="small">You will get a page with its own link to text to your guests. Anyone with the link can sign up.</div>
+  </div>
+  <div class="card">
+    <h2>Past events</h2>
+    <div id="ev-past"><div class="empty">Loading...</div></div>
+  </div>
+</div>
+
+<div id="event" style="display:none">
 <div class="card hero">
-  <h1>🎄 Family Potluck 🎄</h1>
-  <div class="when" style="margin-bottom:8px">Saturday, December 26</div>
+  <h1 id="ev-title">Family Potluck</h1>
+  <div class="when" style="margin-bottom:8px" id="ev-date"></div>
   <div class="info">
+    <div id="ev-host"></div>
     <div>📍 <span id="loc-view"></span></div>
     <div>🥐 Appetizers: <span id="app-view"></span></div>
     <div>🍽️ Main course: <span id="time-view"></span></div>
-    <button class="link" id="btn-edit" onclick="toggleEdit()">✏️ Edit location and times</button>
+    <button class="link" id="btn-edit" onclick="toggleEdit()">✏️ Edit event details</button>
     <div id="edit-box">
+      <input type="text" id="e-name" placeholder="Event name">
+      <label class="lbl" for="e-date">Date</label>
+      <input type="date" id="e-date">
+      <input type="text" id="e-host" placeholder="Host name (optional)">
+      <label class="lbl" for="e-theme">Theme</label>
+      <select id="e-theme"></select>
       <input type="text" id="e-loc" placeholder="Address, like 123 Main St, Springfield, MO">
       <input type="text" id="e-app" placeholder="Appetizer time, like 11 AM to 1 PM">
       <input type="text" id="e-time" placeholder="Main course time, like about 5:30 PM">
@@ -136,7 +181,7 @@
 </div>
 
 <div class="card">
-  <h2>❄️ Appetizers</h2>
+  <h2><span id="ico-app">❄️</span> Appetizers</h2>
   <div class="coming" id="coming-appetizers"></div>
   <div class="needs" id="needs-appetizers"></div>
   <div class="meter" id="meter-appetizers"></div>
@@ -145,12 +190,15 @@
 </div>
 
 <div class="card">
-  <h2>⭐ Dinner</h2>
+  <h2><span id="ico-din">⭐</span> Dinner</h2>
   <div class="coming" id="coming-dinner"></div>
   <div class="needs" id="needs-dinner"></div>
   <div class="meter" id="meter-dinner"></div>
   <div class="bar"><div class="fill" id="fill-dinner"></div></div>
   <ul id="list-dinner"><li class="empty">Loading...</li></ul>
+</div>
+
+<div class="card"><div class="small" style="margin-top:0"><a href="?events">← All events</a></div></div>
 </div>
 
 <script type="module">
@@ -179,11 +227,43 @@
   ];
 
   const db = getDatabase(initializeApp(firebaseConfig));
-  const dishesRef = ref(db, "dishes");
-  const rsvpsRef = ref(db, "rsvps");
-  const eventRef = ref(db, "event");
-  let eventInfo = {};
   const $ = id => document.getElementById(id);
+
+  // ---- Which page? ?events = list of events, ?event=ID = one event, nothing = the Christmas potluck ----
+  // The Christmas potluck ("christmas") keeps its sign-ups where they already are, so nothing is lost.
+  const params = new URLSearchParams(location.search);
+  const showHome = params.has("events") && !params.get("event");
+  const eid = params.get("event") || "christmas";
+  const LEGACY = eid === "christmas";
+  const base = LEGACY ? "" : "events/" + eid + "/";
+  const dishesRef = ref(db, base + "dishes");
+  const rsvpsRef = ref(db, base + "rsvps");
+  const infoRef = ref(db, LEGACY ? "event" : base + "info");
+  const indexRef = ref(db, "eventIndex");
+  const DEFAULT_INFO = LEGACY ? { name: "Family Potluck", date: "2026-12-26", theme: "christmas" } : { name: "Family Potluck", theme: "plain" };
+  let eventInfo = {};
+
+  const THEMES = {
+    christmas: { label: "Christmas", icon: "\ud83c\udf84", app: "\u2744\ufe0f", din: "\u2b50" },
+    birthday: { label: "Birthday", icon: "\ud83c\udf88", app: "\ud83c\udf82", din: "\ud83c\udf81" },
+    july4: { label: "4th of July", icon: "\ud83c\udf86", app: "\ud83c\udf2d", din: "\ud83c\uddfa\ud83c\uddf8" },
+    plain: { label: "Classic", icon: "\ud83c\udf7d\ufe0f", app: "\ud83e\udd57", din: "\ud83c\udf57" }
+  };
+  ["n-theme", "e-theme"].forEach(id => {
+    Object.keys(THEMES).forEach(k => {
+      const o = document.createElement("option");
+      o.value = k;
+      o.textContent = THEMES[k].label;
+      $(id).appendChild(o);
+    });
+  });
+  const niceDate = d => {
+    if (!d) return "";
+    const dt = new Date(d + "T12:00:00");
+    return isNaN(dt) ? d : dt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  };
+  $(showHome ? "home" : "event").style.display = "block";
+  document.body.dataset.theme = showHome ? "plain" : (DEFAULT_INFO.theme);
   let rsvps = [];
   let dishes = [];
 
@@ -303,7 +383,16 @@
   };
 
   function renderEvent() {
-    const loc = (eventInfo.location || "").trim();
+    const info = { ...DEFAULT_INFO, ...eventInfo };
+    const th = THEMES[info.theme] || THEMES.plain;
+    document.body.dataset.theme = THEMES[info.theme] ? info.theme : "plain";
+    $("ev-title").textContent = th.icon + " " + info.name + " " + th.icon;
+    document.title = info.name;
+    $("ev-date").textContent = niceDate(info.date);
+    $("ev-host").textContent = info.host ? "Hosted by " + info.host : "";
+    $("ico-app").textContent = th.app;
+    $("ico-din").textContent = th.din;
+    const loc = (info.location || "").trim();
     const lv = $("loc-view");
     lv.innerHTML = "";
     if (loc) {
@@ -320,7 +409,7 @@
     } else {
       lv.innerHTML = '<span class="unset">Location coming soon</span>';
     }
-    [["time-view", eventInfo.mainTime], ["app-view", eventInfo.appTime]].forEach(([id, val]) => {
+    [["time-view", info.mainTime], ["app-view", info.appTime]].forEach(([id, val]) => {
       const el = $(id);
       const t = (val || "").trim();
       el.textContent = t || "time coming soon";
@@ -334,8 +423,13 @@
     box.style.display = open ? "block" : "none";
     if (open) {
       $("e-loc").value = eventInfo.location || "";
-      $("e-app").value = eventInfo.appTime || "";
-      $("e-time").value = eventInfo.mainTime || "";
+      const info = { ...DEFAULT_INFO, ...eventInfo };
+      $("e-name").value = info.name || "";
+      $("e-date").value = info.date || "";
+      $("e-host").value = info.host || "";
+      $("e-theme").value = info.theme || "plain";
+      $("e-app").value = info.appTime || "";
+      $("e-time").value = info.mainTime || "";
     }
   };
 
@@ -344,9 +438,19 @@
     btn.disabled = true;
     btn.textContent = "Saving...";
     try {
-      await set(eventRef, { location: $("e-loc").value.trim(), appTime: $("e-app").value.trim(), mainTime: $("e-time").value.trim() });
+      const data = {
+        name: $("e-name").value.trim() || "Family Potluck",
+        date: $("e-date").value,
+        host: $("e-host").value.trim(),
+        theme: $("e-theme").value,
+        location: $("e-loc").value.trim(),
+        appTime: $("e-app").value.trim(),
+        mainTime: $("e-time").value.trim()
+      };
+      await set(infoRef, data);
+      await set(ref(db, "eventIndex/" + eid), { name: data.name, date: data.date, host: data.host, theme: data.theme });
       $("edit-box").style.display = "none";
-      toast("\u2705 Location and times updated for everyone.");
+      toast("\u2705 Event details updated for everyone.");
     } catch (e) {
       toast("Sorry, that did not save. Please try again.", true);
     }
@@ -539,20 +643,75 @@
     });
   }
 
-  onValue(eventRef, snap => {
-    eventInfo = snap.val() || {};
+  if (!showHome) {
+    onValue(infoRef, snap => {
+      eventInfo = snap.val() || {};
+      renderEvent();
+    });
     renderEvent();
-  });
-  renderEvent();
+  }
 
-  onValue(rsvpsRef, snap => {
+  // ---- Events list (home page) ----
+  window.createEvent = async function () {
+    const name = $("n-name").value.trim();
+    const date = $("n-date").value;
+    if (!name) return alert("Please enter an event name.");
+    if (!date) return alert("Please pick a date.");
+    const btn = $("btn-new");
+    btn.disabled = true;
+    btn.textContent = "Creating...";
+    const data = { name, date, host: $("n-host").value.trim(), theme: $("n-theme").value };
+    const id = push(indexRef).key;
+    try {
+      await set(ref(db, "eventIndex/" + id), data);
+      await set(ref(db, "events/" + id + "/info"), data);
+    } catch (e) {
+      toast("Sorry, that did not save. Please try again.", true);
+      btn.disabled = false;
+      btn.textContent = "Create event";
+      return;
+    }
+    location.href = "?event=" + id;
+  };
+
+  function renderEventList(index) {
+    const all = Object.keys(index).map(k => ({ id: k, ...index[k] }));
+    if (!index.christmas) all.push({ id: "christmas", name: "Family Potluck", date: "2026-12-26", host: "", theme: "christmas" });
+    const today = new Date().toLocaleDateString("en-CA");
+    const fill = (box, list, empty) => {
+      box.innerHTML = "";
+      if (!list.length) { box.innerHTML = '<div class="empty">' + empty + '</div>'; return; }
+      list.forEach(e => {
+        const row = document.createElement("div");
+        row.className = "evrow";
+        const a = document.createElement("a");
+        a.href = "?event=" + encodeURIComponent(e.id);
+        a.textContent = (THEMES[e.theme] || THEMES.plain).icon + " " + (e.name || "Event");
+        row.appendChild(a);
+        const sub = document.createElement("div");
+        sub.className = "note";
+        sub.textContent = niceDate(e.date) + (e.host ? " \u00b7 Hosted by " + e.host : "");
+        row.appendChild(sub);
+        box.appendChild(row);
+      });
+    };
+    const upcoming = all.filter(e => (e.date || "9999") >= today).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    const past = all.filter(e => (e.date || "9999") < today).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    fill($("ev-upcoming"), upcoming, "No upcoming events. Start one below!");
+    fill($("ev-past"), past, "No past events yet.");
+  }
+  if (showHome) {
+    onValue(indexRef, snap => { renderEventList(snap.val() || {}); });
+  }
+
+  if (!showHome) onValue(rsvpsRef, snap => {
     rsvps = [];
     snap.forEach(c => { rsvps.push({ ...c.val(), key: c.key }); });
     rsvps.sort((a, b) => a.t - b.t);
     render();
   });
 
-  onValue(dishesRef, snap => {
+  if (!showHome) onValue(dishesRef, snap => {
     dishes = [];
     snap.forEach(c => { dishes.push({ ...c.val(), key: c.key }); });
     dishes.sort((a, b) => a.t - b.t);
