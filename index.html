@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b1510">
+<meta name="theme-color" content="#0d1424">
 <title>Family Potluck</title>
 <style>
   :root { color-scheme: dark; }
@@ -17,7 +17,7 @@
   .hero::before { content:""; display:block; height:8px; margin:-20px -20px 14px; border-radius:14px 14px 0 0; background:repeating-linear-gradient(45deg,var(--s1) 0 12px,var(--s2) 12px 24px); }
   h1 { margin:0 0 4px; font-size:26px; color:var(--gold); }
   h2 { margin:0 0 4px; font-size:19px; color:var(--text); }
-  .when { color:var(--hot); font-weight:600; margin-bottom:14px; }
+  .when { color:var(--hot); font-weight:600; margin-bottom:12px; }
   .info { margin:0 0 14px; font-size:16px; line-height:1.6; }
   .info a { color:var(--gold); font-weight:600; text-decoration:underline; text-underline-offset:3px; }
   .info .hint { font-size:12px; color:var(--muted2); }
@@ -64,7 +64,7 @@
   button.rm { width:auto; padding:4px 10px; font-size:13px; font-weight:400; background:transparent; color:var(--hot); border:1px solid var(--line); margin-top:6px; }
 
   /* ---- Themes ---- */
-  body, body[data-theme="christmas"] { --bg1:#0b1510; --bg2:#12241a; --card:#17261d; --line:#2c4636; --fline:#34503f; --field:#0f1a14; --text:#f3ede2; --gold:#f2d27a; --hot:#ff9d8f; --btn:#c8342c; --muted:#c8d6cc; --muted2:#8aa092; --stat:#223a2b; --alertbg:#2d2418; --alertline:#5a4521; --s1:#c8342c; --s2:#f3ede2; --d1:#fff; --d2:#fff; --d3:#fff; --tagbg:#1f4a31; --tagfg:#b9f0c8; --needbg:#4a1f1c; --needfg:#ffc9c2; }
+  body, body[data-theme="christmas"] { --bg1:#0d1424; --bg2:#16203a; --card:#16203a; --line:#2b3b61; --fline:#3a4d7a; --field:#0f1930; --text:#eef3fb; --gold:#9fc8f2; --hot:#c3d4ee; --btn:#4a78c2; --muted:#b9c7e3; --muted2:#8296bd; --stat:#1e2c4f; --alertbg:#1f2a48; --alertline:#3d5088; --s1:#4a78c2; --s2:#eef3fb; --d1:#fff; --d2:#fff; --d3:#fff; --tagbg:#1d3a6e; --tagfg:#c6dcff; --needbg:#4a2430; --needfg:#ffd0d8; }
   body[data-theme="birthday"] { --bg1:#1a0f2e; --bg2:#2a1646; --card:#2b1a47; --line:#4a3170; --fline:#5b3d87; --field:#1d1233; --text:#fdf2ff; --gold:#ffd84d; --hot:#ff8fd0; --btn:#d6389a; --muted:#dcc9f2; --muted2:#a791c7; --stat:#3a2461; --alertbg:#3a2450; --alertline:#6a4a99; --s1:#ff5fb0; --s2:#ffd84d; --d1:#ff8fd0; --d2:#ffd84d; --d3:#6fe3ff; --tagbg:#1f4a5a; --tagfg:#b9f0ff; --needbg:#552047; --needfg:#ffc9ea; }
   body[data-theme="july4"] { --bg1:#0a1226; --bg2:#101e40; --card:#14223f; --line:#2b3f6b; --fline:#385083; --field:#0c1730; --text:#f4f6fb; --gold:#ffffff; --hot:#ff8d8d; --btn:#c8202c; --muted:#c5d0e8; --muted2:#8a9bc0; --stat:#1d3160; --alertbg:#2a2438; --alertline:#4f4a78; --s1:#c8202c; --s2:#f4f6fb; --d1:#fff; --d2:#ff6b6b; --d3:#7fb2ff; --tagbg:#1d3a6e; --tagfg:#c6dcff; --needbg:#4a1f26; --needfg:#ffc9cf; }
   body[data-theme="plain"] { --bg1:#10151c; --bg2:#1a232e; --card:#1c2733; --line:#33445a; --fline:#3d516a; --field:#121a24; --text:#eef2f7; --gold:#f2d27a; --hot:#ff9d8f; --btn:#3d7be0; --muted:#c3cfdd; --muted2:#8798ad; --stat:#25364a; --alertbg:#2b2a22; --alertline:#5a5230; --s1:#3d7be0; --s2:#eef2f7; --d1:#fff; --d2:#fff; --d3:#fff; --tagbg:#1f4a45; --tagfg:#b9f0e6; --needbg:#4a2a1c; --needfg:#ffd6c2; }
@@ -74,6 +74,21 @@
   .evrow { padding:12px 0; border-bottom:1px solid var(--line); }
   .evrow a { font-weight:700; font-size:17px; }
   .evrow .note { margin-top:2px; }
+  .drows { margin:4px 0 10px; }
+  .drow { display:flex; gap:10px; padding:9px 0; border-top:1px solid var(--line); font-size:16px; line-height:1.4; }
+  .dl { flex:0 0 122px; color:var(--muted2); font-size:14px; padding-top:1px; }
+  .dv { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .host { color:var(--muted); font-size:15px; margin:-6px 0 10px; }
+  details > summary { list-style:none; cursor:pointer; }
+  details > summary::-webkit-details-marker { display:none; }
+  .signup > summary { font-size:19px; font-weight:700; color:var(--text); display:flex; justify-content:space-between; align-items:center; min-height:32px; }
+  .signup > summary::after { content:"+"; font-size:26px; font-weight:400; color:var(--gold); line-height:1; }
+  .signup[open] > summary::after { content:"\2013"; }
+  .signup[open] > summary { margin-bottom:12px; }
+  .alert > summary { font-weight:700; color:var(--gold); font-size:14px; }
+  .alert[open] > summary { margin-bottom:8px; }
+  .heads { font-size:14px; color:var(--muted); margin:0 0 10px; }
+  .heads b { color:var(--gold); }
   .theme-hint { font-size:13px; color:var(--muted2); margin:-4px 0 10px; }
 </style>
 </head>
@@ -107,13 +122,14 @@
 <div id="event" style="display:none">
 <div class="card hero">
   <h1 id="ev-title">Family Potluck</h1>
-  <div class="when" style="margin-bottom:8px" id="ev-date"></div>
-  <div class="info">
-    <div id="ev-host"></div>
-    <div>📍 <span id="loc-view"></span></div>
-    <div>🥐 Appetizers: <span id="app-view"></span></div>
-    <div>🍽️ Main course: <span id="time-view"></span></div>
-    <button class="link" id="btn-edit" onclick="toggleEdit()">✏️ Edit event details</button>
+  <div class="when" id="ev-date"></div>
+  <div class="host" id="ev-host"></div>
+  <div class="drows">
+    <div class="drow"><div class="dl">📍 Where</div><div class="dv" id="loc-view"></div></div>
+    <div class="drow"><div class="dl">🥐 Appetizers</div><div class="dv" id="app-view"></div></div>
+    <div class="drow"><div class="dl">🍽️ Main course</div><div class="dv" id="time-view"></div></div>
+  </div>
+  <button class="link" id="btn-edit" onclick="toggleEdit()">✏️ Edit event details</button>
     <div id="edit-box">
       <input type="text" id="e-name" placeholder="Event name">
       <label class="lbl" for="e-date">Date</label>
@@ -126,16 +142,13 @@
       <input type="text" id="e-time" placeholder="Main course time, like about 5:30 PM">
       <button id="btn-event" onclick="saveEvent()">Save for everyone</button>
     </div>
-  </div>
-  <div class="totals" id="totals"></div>
+  <div class="totals" id="totals" style="margin-top:14px"></div>
   <div class="bymeal" id="by-meal"></div>
-  <div class="alert" id="alert-top" style="display:none"></div>
-  <h2>Families coming</h2>
-  <ul id="families"><li class="empty">Loading...</li></ul>
+  <details class="alert" id="alert-top" style="display:none"></details>
 </div>
 
-<div class="card">
-  <h2>1. I'm coming</h2>
+<details class="card signup" id="rsvp-box">
+  <summary>👋 I'm coming</summary>
   <input type="text" id="r-name" placeholder="Your name">
   <div class="row">
     <div>
@@ -156,10 +169,10 @@
   <div class="checks" id="needs-box"></div>
   <input type="text" id="r-other" placeholder="Other allergies or diets (optional)">
   <button id="btn-rsvp" onclick="addRsvp()">Add my group</button>
-</div>
+</details>
 
-<div class="card">
-  <h2>2. I'm bringing food 🎁</h2>
+<details class="card signup" id="dish-box">
+  <summary>🍴 I'm bringing food</summary>
   <div class="alert" id="alert-dish" style="display:none"></div>
   <select id="slot">
     <option value="appetizers">Appetizers</option>
@@ -178,7 +191,7 @@
   <input type="text" id="note" placeholder="Other notes, like contains walnuts (optional)">
   <button id="btn-dish" onclick="addDish()">Add my dish</button>
   <div class="small">An unchecked box does not mean a dish is safe. Ask the cook if you are unsure.</div>
-</div>
+</details>
 
 <div class="card">
   <h2><span id="ico-app">❄️</span> Appetizers</h2>
@@ -196,6 +209,11 @@
   <div class="meter" id="meter-dinner"></div>
   <div class="bar"><div class="fill" id="fill-dinner"></div></div>
   <ul id="list-dinner"><li class="empty">Loading...</li></ul>
+</div>
+
+<div class="card">
+  <h2>Families coming</h2>
+  <ul id="families" style="margin-top:8px"><li class="empty">Loading...</li></ul>
 </div>
 
 <div class="card"><div class="small" style="margin-top:0"><a href="?events">← All events</a></div></div>
@@ -244,7 +262,7 @@
   let eventInfo = {};
 
   const THEMES = {
-    christmas: { label: "Christmas", icon: "\ud83c\udf84", app: "\u2744\ufe0f", din: "\u2b50" },
+    christmas: { label: "Christmas (Snowy night)", icon: "\u2744\ufe0f", app: "\ud83e\udd42", din: "\u2b50" },
     birthday: { label: "Birthday", icon: "\ud83c\udf88", app: "\ud83c\udf82", din: "\ud83c\udf81" },
     july4: { label: "4th of July", icon: "\ud83c\udf86", app: "\ud83c\udf2d", din: "\ud83c\uddfa\ud83c\uddf8" },
     plain: { label: "Classic", icon: "\ud83c\udf7d\ufe0f", app: "\ud83e\udd57", din: "\ud83c\udf57" }
@@ -361,6 +379,7 @@
         $("r-kids").value = 0;
         $("r-other").value = "";
         clearChecks("need");
+        $("rsvp-box").open = false;
       });
   };
 
@@ -379,6 +398,7 @@
         $("dish").value = "";
         $("note").value = "";
         clearChecks("free");
+        $("dish-box").open = false;
       });
   };
 
@@ -413,7 +433,7 @@
       const el = $(id);
       const t = (val || "").trim();
       el.textContent = t || "time coming soon";
-      el.className = t ? "" : "unset";
+      el.classList.toggle("unset", !t);
     });
   }
 
@@ -463,45 +483,51 @@
     rsvps.forEach(r => (r.needs || []).forEach(k => { (tally[k] = tally[k] || []).push(r.name); }));
     const withNeeds = OPTIONS.filter(o => tally[o.key]);
     const others = rsvps.filter(r => r.other);
+    const top = $("alert-top");
+    const dish = $("alert-dish");
+    top.innerHTML = "";
+    dish.innerHTML = "";
+    if (!withNeeds.length && !others.length) {
+      top.style.display = "none";
+      dish.style.display = "none";
+      return;
+    }
+    const names = withNeeds.map(o => o.need).concat(others.length ? ["Other"] : []);
 
-    [$("alert-top"), $("alert-dish")].forEach(box => {
-      box.innerHTML = "";
-      if (!withNeeds.length && !others.length) {
-        box.style.display = "none";
-        return;
-      }
-      box.style.display = "block";
-
-      const title = document.createElement("div");
-      title.className = "alert-title";
-      title.textContent = "Heads up: allergies and diets in the group";
-      box.appendChild(title);
-
-      withNeeds.forEach(o => {
-        const item = document.createElement("div");
-        item.className = "item";
-        const head = document.createElement("strong");
-        head.textContent = o.need + " (" + tally[o.key].join(", ") + "): ";
-        item.appendChild(head);
-        item.appendChild(document.createTextNode(o.tip));
-        box.appendChild(item);
-      });
-
-      others.forEach(r => {
-        const item = document.createElement("div");
-        item.className = "item";
-        const head = document.createElement("strong");
-        head.textContent = "Other (" + r.name + "): ";
-        item.appendChild(head);
-        item.appendChild(document.createTextNode(r.other));
-        box.appendChild(item);
-      });
-
-      const foot = document.createElement("div");
-      foot.className = "tip";
-      foot.textContent = "Dishes do not have to meet every need, but an easy swap helps. Ask the family if you are unsure.";
-      box.appendChild(foot);
+    top.style.display = "block";
+    const sum = document.createElement("summary");
+    sum.textContent = "\u26a0\ufe0f Allergies and diets in the group: " + names.join(", ") + " (tap for swap ideas)";
+    top.appendChild(sum);
+    withNeeds.forEach(o => {
+      const item = document.createElement("div");
+      item.className = "item";
+      const head = document.createElement("strong");
+      head.textContent = o.need + " (" + tally[o.key].join(", ") + "): ";
+      item.appendChild(head);
+      item.appendChild(document.createTextNode(o.tip));
+      top.appendChild(item);
     });
+    others.forEach(r => {
+      const item = document.createElement("div");
+      item.className = "item";
+      const head = document.createElement("strong");
+      head.textContent = "Other (" + r.name + "): ";
+      item.appendChild(head);
+      item.appendChild(document.createTextNode(r.other));
+      top.appendChild(item);
+    });
+    const foot = document.createElement("div");
+    foot.className = "tip";
+    foot.textContent = "Dishes do not have to meet every need, but an easy swap helps. Ask the family if you are unsure.";
+    top.appendChild(foot);
+
+    dish.className = "heads";
+    dish.style.display = "block";
+    dish.innerHTML = "";
+    const b = document.createElement("b");
+    b.textContent = "Heads up: ";
+    dish.appendChild(b);
+    dish.appendChild(document.createTextNode("this group has " + names.join(", ").toLowerCase() + ". An easy swap helps (see the top of the page)."));
   }
 
   function render() {
