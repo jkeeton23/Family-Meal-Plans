@@ -303,14 +303,14 @@
 
   onValue(rsvpsRef, snap => {
     rsvps = [];
-    snap.forEach(c => rsvps.push(c.val()));
+    snap.forEach(c => { rsvps.push(c.val()); });
     rsvps.sort((a, b) => a.t - b.t);
     render();
   });
 
   onValue(dishesRef, snap => {
     dishes = [];
-    snap.forEach(c => dishes.push(c.val()));
+    snap.forEach(c => { dishes.push(c.val()); });
     dishes.sort((a, b) => a.t - b.t);
     render();
   });
