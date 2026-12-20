@@ -24,7 +24,7 @@
   .info .unset { color:var(--muted2); }
   #edit-box { display:none; margin-top:10px; }
   button.link { width:auto; padding:6px 12px; font-size:13px; font-weight:400; background:transparent; color:var(--muted); border:1px solid var(--fline); margin-top:6px; }
-  input[type=text], input[type=number], input[type=date], select { width:100%; box-sizing:border-box; padding:12px; font-size:16px; margin-bottom:10px; border:1px solid var(--fline); border-radius:8px; background:var(--field); color:var(--text); }
+  input[type=text], input[type=number], input[type=date], input[type=time], select { width:100%; box-sizing:border-box; padding:12px; font-size:16px; margin-bottom:10px; border:1px solid var(--fline); border-radius:8px; background:var(--field); color:var(--text); }
   input::placeholder { color:var(--muted2); }
   button { width:100%; padding:14px; font-size:17px; font-weight:600; background:var(--btn); color:#fff; border:1px solid var(--gold); border-radius:8px; }
   .row { display:flex; gap:10px; }
@@ -89,6 +89,7 @@
   .alert[open] > summary { margin-bottom:8px; }
   .heads { font-size:14px; color:var(--muted); margin:0 0 10px; }
   .heads b { color:var(--gold); }
+  .who-line { font-size:14px; color:var(--muted); margin-bottom:6px; }
   .theme-hint { font-size:13px; color:var(--muted2); margin:-4px 0 10px; }
 </style>
 </head>
@@ -138,8 +139,12 @@
       <label class="lbl" for="e-theme">Theme</label>
       <select id="e-theme"></select>
       <input type="text" id="e-loc" placeholder="Address, like 123 Main St, Springfield, MO">
-      <input type="text" id="e-app" placeholder="Appetizer time, like 11 AM to 1 PM">
-      <input type="text" id="e-time" placeholder="Main course time, like about 5:30 PM">
+      <div class="row">
+        <div><label class="lbl" for="e-app1">Appetizers start</label><input type="time" id="e-app1"></div>
+        <div><label class="lbl" for="e-app2">Appetizers end</label><input type="time" id="e-app2"></div>
+      </div>
+      <label class="lbl" for="e-main">Main course (estimated eating time)</label>
+      <input type="time" id="e-main">
       <button id="btn-event" onclick="saveEvent()">Save for everyone</button>
     </div>
   <div class="totals" id="totals" style="margin-top:14px"></div>
@@ -160,11 +165,8 @@
       <input type="number" id="r-kids" min="0" value="0" inputmode="numeric">
     </div>
   </div>
-  <div class="lbl">Which meals?</div>
-  <div class="checks">
-    <label><input type="checkbox" id="r-appetizers" checked> Appetizers</label>
-    <label><input type="checkbox" id="r-dinner" checked> Dinner</label>
-  </div>
+  <label class="lbl" for="r-eta">When do you expect to arrive?</label>
+  <select id="r-eta"></select>
   <div class="lbl">Allergies or diets in your group (check all that apply)</div>
   <div class="checks" id="needs-box"></div>
   <input type="text" id="r-other" placeholder="Other allergies or diets (optional)">
@@ -196,6 +198,7 @@
 <div class="card">
   <h2><span id="ico-app">❄️</span> Appetizers</h2>
   <div class="coming" id="coming-appetizers"></div>
+  <div class="who-line" id="who-appetizers"></div>
   <div class="needs" id="needs-appetizers"></div>
   <div class="meter" id="meter-appetizers"></div>
   <div class="bar"><div class="fill" id="fill-appetizers"></div></div>
@@ -205,6 +208,7 @@
 <div class="card">
   <h2><span id="ico-din">⭐</span> Dinner</h2>
   <div class="coming" id="coming-dinner"></div>
+  <div class="who-line" id="who-dinner"></div>
   <div class="needs" id="needs-dinner"></div>
   <div class="meter" id="meter-dinner"></div>
   <div class="bar"><div class="fill" id="fill-dinner"></div></div>
@@ -275,6 +279,46 @@
       $(id).appendChild(o);
     });
   });
+  // ---- Times ----
+  const toMin = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(v || ""); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  const toVal = m => m == null ? "" : String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  const fmtMin = m => { const h = Math.floor(m / 60), mm = m % 60; return ((h % 12) || 12) + ":" + String(mm).padStart(2, "0") + " " + (h >= 12 ? "PM" : "AM"); };
+  // Older events stored times as free text, like "11 AM to 1 PM". Read those too.
+  const parseText = txt => {
+    const out = [];
+    String(txt || "").replace(/(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m?\.?/gi, (_, h, m, ap) => {
+      let hh = (+h) % 12; if (/p/i.test(ap)) hh += 12;
+      out.push(hh * 60 + (+(m || 0)));
+      return "";
+    });
+    return out;
+  };
+  function eventTimes(info) {
+    const a = parseText(info.appTime), m = parseText(info.mainTime);
+    return {
+      as: toMin(info.appFrom) ?? (a.length ? a[0] : null),
+      ae: toMin(info.appTo) ?? (a.length > 1 ? a[1] : null),
+      main: toMin(info.mainAt) ?? (m.length ? m[0] : null)
+    };
+  }
+  // Which meals a family will be there for, worked out from when they arrive
+  function mealsFor(r) {
+    const eta = toMin(r.eta);
+    if (eta == null) return r.meals || SLOTS;
+    const t = eventTimes({ ...DEFAULT_INFO, ...eventInfo });
+    const out = [];
+    if (t.ae != null ? eta < t.ae : true) out.push("appetizers");
+    if (t.main != null ? eta <= t.main + 60 : true) out.push("dinner");
+    return out;
+  }
+  const etaSelect = $("r-eta");
+  etaSelect.innerHTML = '<option value="">Not sure yet</option>';
+  for (let m = 9 * 60; m <= 21 * 60; m += 30) {
+    const o = document.createElement("option");
+    o.value = toVal(m);
+    o.textContent = fmtMin(m);
+    etaSelect.appendChild(o);
+  }
   const niceDate = d => {
     if (!d) return "";
     const dt = new Date(d + "T12:00:00");
@@ -364,20 +408,19 @@
     const name = $("r-name").value.trim();
     const adults = Math.max(0, parseInt($("r-adults").value, 10) || 0);
     const kids = Math.max(0, parseInt($("r-kids").value, 10) || 0);
-    const meals = SLOTS.filter(s => $("r-" + s).checked);
     if (!name) return alert("Please enter your name.");
     if (adults + kids === 0) return alert("Please enter how many people are coming.");
-    if (!meals.length) return alert("Please pick at least one meal.");
     if (rsvps.some(r => (r.name || "").toLowerCase() === name.toLowerCase()) &&
         !confirm(name + " is already on the list. Add another entry anyway?")) return;
     save("btn-rsvp", rsvpsRef,
-      { name, adults, kids, meals, needs: checked("need"), other: $("r-other").value.trim(), t: Date.now() },
+      { name, adults, kids, eta: $("r-eta").value, needs: checked("need"), other: $("r-other").value.trim(), t: Date.now() },
       "Got it, " + name + "! Your group is on the list.",
       () => {
         $("r-name").value = "";
         $("r-adults").value = 1;
         $("r-kids").value = 0;
         $("r-other").value = "";
+        $("r-eta").value = "";
         clearChecks("need");
         $("rsvp-box").open = false;
       });
@@ -429,9 +472,14 @@
     } else {
       lv.innerHTML = '<span class="unset">Location coming soon</span>';
     }
-    [["time-view", info.mainTime], ["app-view", info.appTime]].forEach(([id, val]) => {
+    const tm = eventTimes(info);
+    let appTxt = "";
+    if (tm.as != null && tm.ae != null) appTxt = fmtMin(tm.as) + " to " + fmtMin(tm.ae);
+    else if (tm.as != null) appTxt = "Starting at " + fmtMin(tm.as);
+    else appTxt = (info.appTime || "").trim();
+    let mainTxt = tm.main != null ? "Around " + fmtMin(tm.main) : (info.mainTime || "").trim();
+    [["app-view", appTxt], ["time-view", mainTxt]].forEach(([id, t]) => {
       const el = $(id);
-      const t = (val || "").trim();
       el.textContent = t || "time coming soon";
       el.classList.toggle("unset", !t);
     });
@@ -448,8 +496,10 @@
       $("e-date").value = info.date || "";
       $("e-host").value = info.host || "";
       $("e-theme").value = info.theme || "plain";
-      $("e-app").value = info.appTime || "";
-      $("e-time").value = info.mainTime || "";
+      const tm = eventTimes(info);
+      $("e-app1").value = toVal(tm.as);
+      $("e-app2").value = toVal(tm.ae);
+      $("e-main").value = toVal(tm.main);
     }
   };
 
@@ -464,8 +514,9 @@
         host: $("e-host").value.trim(),
         theme: $("e-theme").value,
         location: $("e-loc").value.trim(),
-        appTime: $("e-app").value.trim(),
-        mainTime: $("e-time").value.trim()
+        appFrom: $("e-app1").value,
+        appTo: $("e-app2").value,
+        mainAt: $("e-main").value
       };
       await set(infoRef, data);
       await set(ref(db, "eventIndex/" + eid), { name: data.name, date: data.date, host: data.host, theme: data.theme });
@@ -553,7 +604,7 @@
     });
 
     const perMeal = SLOTS.map(s => {
-      const g = rsvps.filter(r => (r.meals || []).includes(s));
+      const g = rsvps.filter(r => mealsFor(r).includes(s));
       return SLOT_NAMES[s] + ": " + g.reduce((n, r) => n + (r.adults || 0) + (r.kids || 0), 0);
     });
     $("by-meal").textContent = rsvps.length ? perMeal.join(" \u00b7 ") : "";
@@ -564,7 +615,11 @@
     if (!rsvps.length) {
       fam.innerHTML = '<li class="empty">Nobody yet. Add your group below!</li>';
     }
-    rsvps.forEach(r => {
+    const byEta = rsvps.slice().sort((a, b) => {
+      const x = toMin(a.eta), y = toMin(b.eta);
+      return (x == null ? 9999 : x) - (y == null ? 9999 : y) || (a.t || 0) - (b.t || 0);
+    });
+    byEta.forEach(r => {
       const li = document.createElement("li");
       const nameEl = document.createElement("span");
       nameEl.className = "who";
@@ -573,7 +628,9 @@
       li.appendChild(document.createTextNode(": " + plural(r.adults || 0, "adult", "adults") + (r.kids ? ", " + plural(r.kids, "kid", "kids") : "")));
       const meals = document.createElement("div");
       meals.className = "note";
-      meals.textContent = (r.meals || []).map(m => SLOT_NAMES[m] || m).join(" and ");
+      const mm = mealsFor(r);
+      const etaTxt = toMin(r.eta) != null ? "Arriving " + fmtMin(toMin(r.eta)) : "Arrival time not set";
+      meals.textContent = etaTxt + " \u00b7 " + (mm.length ? mm.map(m => SLOT_NAMES[m] || m).join(" and ") : "After dinner");
       li.appendChild(meals);
       const needsRow = document.createElement("div");
       (r.needs || []).forEach(k => {
@@ -597,7 +654,7 @@
 
     SLOTS.forEach(slot => {
       // Who is coming to this meal
-      const going = rsvps.filter(r => (r.meals || []).includes(slot));
+      const going = rsvps.filter(r => mealsFor(r).includes(slot));
       const adults = going.reduce((n, r) => n + (r.adults || 0), 0);
       const kids = going.reduce((n, r) => n + (r.kids || 0), 0);
       const people = adults + kids;
@@ -605,6 +662,10 @@
       $("coming-" + slot).textContent = people
         ? "Coming: " + people + " people (" + adults + " adults, " + kids + " kids 10 and under)"
         : "Nobody has RSVP'd yet.";
+
+      const whoTxt = going.slice().sort((a, b) => (toMin(a.eta) ?? 9999) - (toMin(b.eta) ?? 9999))
+        .map(r => r.name + " (" + ((r.adults || 0) + (r.kids || 0)) + (toMin(r.eta) != null ? ", " + fmtMin(toMin(r.eta)) : "") + ")").join(", ");
+      $("who-" + slot).textContent = whoTxt ? "Who: " + whoTxt : "";
 
       const tally = {};
       going.forEach(r => (r.needs || []).forEach(k => { (tally[k] = tally[k] || []).push(r.name); }));
@@ -673,6 +734,7 @@
     onValue(infoRef, snap => {
       eventInfo = snap.val() || {};
       renderEvent();
+      render();
     });
     renderEvent();
   }
