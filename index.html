@@ -72,10 +72,12 @@
   <div class="when" style="margin-bottom:8px">Saturday, December 26</div>
   <div class="info">
     <div>📍 <span id="loc-view"></span></div>
+    <div>🥐 Appetizers: <span id="app-view"></span></div>
     <div>🍽️ Main course: <span id="time-view"></span></div>
-    <button class="link" id="btn-edit" onclick="toggleEdit()">✏️ Edit location and time</button>
+    <button class="link" id="btn-edit" onclick="toggleEdit()">✏️ Edit location and times</button>
     <div id="edit-box">
       <input type="text" id="e-loc" placeholder="Address, like 123 Main St, Springfield, MO">
+      <input type="text" id="e-app" placeholder="Appetizer time, like 11 AM to 1 PM">
       <input type="text" id="e-time" placeholder="Main course time, like about 5:30 PM">
       <button id="btn-event" onclick="saveEvent()">Save for everyone</button>
     </div>
@@ -102,8 +104,8 @@
   </div>
   <div class="lbl">Which meals?</div>
   <div class="checks">
-    <label><input type="checkbox" id="r-appetizers" checked> Appetizers 11 AM to 1 PM</label>
-    <label><input type="checkbox" id="r-dinner" checked> Dinner 5 PM</label>
+    <label><input type="checkbox" id="r-appetizers" checked> Appetizers</label>
+    <label><input type="checkbox" id="r-dinner" checked> Dinner</label>
   </div>
   <div class="lbl">Allergies or diets in your group (check all that apply)</div>
   <div class="checks" id="needs-box"></div>
@@ -115,8 +117,8 @@
   <h2>2. I'm bringing food 🎁</h2>
   <div class="alert" id="alert-dish" style="display:none"></div>
   <select id="slot">
-    <option value="appetizers">Appetizers · 11 AM to 1 PM</option>
-    <option value="dinner">Dinner · 5 PM</option>
+    <option value="appetizers">Appetizers</option>
+    <option value="dinner">Dinner</option>
   </select>
   <input type="text" id="name" placeholder="Your name">
   <input type="text" id="dish" placeholder="What are you bringing?">
@@ -135,7 +137,6 @@
 
 <div class="card">
   <h2>❄️ Appetizers</h2>
-  <div class="when">11 AM to 1 PM</div>
   <div class="coming" id="coming-appetizers"></div>
   <div class="needs" id="needs-appetizers"></div>
   <div class="meter" id="meter-appetizers"></div>
@@ -145,7 +146,6 @@
 
 <div class="card">
   <h2>⭐ Dinner</h2>
-  <div class="when">5 PM</div>
   <div class="coming" id="coming-dinner"></div>
   <div class="needs" id="needs-dinner"></div>
   <div class="meter" id="meter-dinner"></div>
@@ -320,10 +320,12 @@
     } else {
       lv.innerHTML = '<span class="unset">Location coming soon</span>';
     }
-    const tv = $("time-view");
-    const t = (eventInfo.mainTime || "").trim();
-    tv.textContent = t || "time coming soon";
-    tv.className = t ? "" : "unset";
+    [["time-view", eventInfo.mainTime], ["app-view", eventInfo.appTime]].forEach(([id, val]) => {
+      const el = $(id);
+      const t = (val || "").trim();
+      el.textContent = t || "time coming soon";
+      el.className = t ? "" : "unset";
+    });
   }
 
   window.toggleEdit = function () {
@@ -332,6 +334,7 @@
     box.style.display = open ? "block" : "none";
     if (open) {
       $("e-loc").value = eventInfo.location || "";
+      $("e-app").value = eventInfo.appTime || "";
       $("e-time").value = eventInfo.mainTime || "";
     }
   };
@@ -341,9 +344,9 @@
     btn.disabled = true;
     btn.textContent = "Saving...";
     try {
-      await set(eventRef, { location: $("e-loc").value.trim(), mainTime: $("e-time").value.trim() });
+      await set(eventRef, { location: $("e-loc").value.trim(), appTime: $("e-app").value.trim(), mainTime: $("e-time").value.trim() });
       $("edit-box").style.display = "none";
-      toast("\u2705 Location and time updated for everyone.");
+      toast("\u2705 Location and times updated for everyone.");
     } catch (e) {
       toast("Sorry, that did not save. Please try again.", true);
     }
