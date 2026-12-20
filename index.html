@@ -404,8 +404,9 @@
   let editing = null;
   const isEditing = (kind, r) => editing && editing.kind === kind && editing.key === r.key;
 
+  // Only the phone or browser that added an entry gets Edit and Remove for it
   function addRemove(li, kind, key, r) {
-    if (!key) return;
+    if (!key || !getMine().includes(key)) return;
     const e = document.createElement("button");
     e.className = "ed";
     e.textContent = "\u270f\ufe0f Edit";
