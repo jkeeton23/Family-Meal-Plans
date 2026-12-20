@@ -97,6 +97,9 @@
   .btnrow { display:flex; gap:8px; margin-top:10px; align-items:center; }
   .btnrow button { margin:0; }
   .btnrow .grow { flex:1; }
+  .hostnote { background:var(--stat); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:2px 0 12px; font-size:16px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .hostnote .hn-title { display:block; font-size:13px; font-weight:700; color:var(--gold); margin-bottom:2px; }
+  textarea { width:100%; box-sizing:border-box; padding:12px; font-size:16px; font-family:inherit; margin-bottom:10px; border:1px solid var(--fline); border-radius:8px; background:var(--field); color:var(--text); resize:vertical; }
   .theme-hint { font-size:13px; color:var(--muted2); margin:-4px 0 10px; }
 </style>
 </head>
@@ -137,6 +140,7 @@
     <div class="drow"><div class="dl">🥐 Appetizers</div><div class="dv" id="app-view"></div></div>
     <div class="drow"><div class="dl">🍽️ Main course</div><div class="dv" id="time-view"></div></div>
   </div>
+  <div class="hostnote" id="host-note" style="display:none"></div>
   <button class="link" id="btn-edit" onclick="toggleEdit()">✏️ Edit event details</button>
     <div id="edit-box">
       <input type="text" id="e-name" placeholder="Event name">
@@ -152,6 +156,8 @@
       </div>
       <label class="lbl" for="e-main">Main course (estimated eating time)</label>
       <input type="time" id="e-main">
+      <label class="lbl" for="e-note">Note from the host (optional)</label>
+      <textarea id="e-note" rows="3" maxlength="400" placeholder="Example: Potluck style appetizers. Host supplied dinner."></textarea>
       <button id="btn-event" onclick="saveEvent()">Save for everyone</button>
     </div>
   <div class="totals" id="totals" style="margin-top:14px"></div>
@@ -611,6 +617,17 @@
     } else {
       lv.innerHTML = '<span class="unset">Location coming soon</span>';
     }
+    const hn = $("host-note");
+    const note = (info.note || "").trim();
+    hn.innerHTML = "";
+    if (note) {
+      const t = document.createElement("span");
+      t.className = "hn-title";
+      t.textContent = "\ud83d\udcdd From the host";
+      hn.appendChild(t);
+      hn.appendChild(document.createTextNode(note));
+    }
+    hn.style.display = note ? "block" : "none";
     const tm = eventTimes(info);
     let appTxt = "";
     if (tm.as != null && tm.ae != null) appTxt = fmtMin(tm.as) + " to " + fmtMin(tm.ae);
@@ -639,6 +656,7 @@
       $("e-app1").value = toVal(tm.as);
       $("e-app2").value = toVal(tm.ae);
       $("e-main").value = toVal(tm.main);
+      $("e-note").value = info.note || "";
     }
   };
 
@@ -655,7 +673,8 @@
         location: $("e-loc").value.trim(),
         appFrom: $("e-app1").value,
         appTo: $("e-app2").value,
-        mainAt: $("e-main").value
+        mainAt: $("e-main").value,
+        note: $("e-note").value.trim()
       };
       await set(infoRef, data);
       await set(ref(db, "eventIndex/" + eid), { name: data.name, date: data.date, host: data.host, theme: data.theme });
