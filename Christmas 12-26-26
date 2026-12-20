@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Potluck</title>
+<style>
+  body { font-family: -apple-system, Helvetica, Arial, sans-serif; background:#f6f1ea; margin:0; padding:16px; color:#2b2b2b; }
+  .card { max-width:480px; margin:0 auto 16px; background:#fff; border-radius:14px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,.1); }
+  h1 { margin:0 0 4px; font-size:24px; }
+  h2 { margin:0 0 4px; font-size:19px; }
+  .when { color:#8a3b2e; font-weight:600; margin-bottom:14px; }
+  input, select { width:100%; box-sizing:border-box; padding:12px; font-size:16px; margin-bottom:10px; border:1px solid #ccc; border-radius:8px; background:#fff; }
+  button { width:100%; padding:14px; font-size:17px; background:#8a3b2e; color:#fff; border:0; border-radius:8px; }
+  .meter { font-size:14px; color:#555; margin:6px 0 4px; }
+  .bar { height:10px; background:#eee; border-radius:5px; overflow:hidden; }
+  .fill { height:100%; width:0; background:#4a8f5a; }
+  ul { list-style:none; padding:0; margin:14px 0 0; }
+  li { padding:10px 0; border-bottom:1px solid #eee; }
+  .who { font-weight:600; }
+  .size { font-size:13px; background:#f0e6dc; border-radius:10px; padding:2px 8px; margin-left:6px; white-space:nowrap; }
+  .empty { color:#888; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Family Potluck</h1>
+  <div class="when">Saturday, December 26</div>
+  <select id="slot">
+    <option value="appetizers">Appetizers · 11 AM to 1 PM</option>
+    <option value="dinner">Dinner · 5 PM</option>
+  </select>
+  <input id="name" placeholder="Your name">
+  <input id="dish" placeholder="What are you bringing?">
+  <select id="size">
+    <option value="Small">Small · serves about 4</option>
+    <option value="Medium" selected>Medium · serves about 8</option>
+    <option value="Large">Large · serves about 15</option>
+    <option value="XL">XL · serves 25 or more</option>
+  </select>
+  <button onclick="add()">Add my dish</button>
+</div>
+
+<div class="card">
+  <h2>Appetizers</h2>
+  <div class="when">11 AM to 1 PM</div>
+  <div class="meter" id="meter-appetizers"></div>
+  <div class="bar"><div class="fill" id="fill-appetizers"></div></div>
+  <ul id="list-appetizers"><li class="empty">Loading...</li></ul>
+</div>
+
+<div class="card">
+  <h2>Dinner</h2>
+  <div class="when">5 PM</div>
+  <div class="meter" id="meter-dinner"></div>
+  <div class="bar"><div class="fill" id="fill-dinner"></div></div>
+  <ul id="list-dinner"><li class="empty">Loading...</li></ul>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // PASTE YOUR FIREBASE CONFIG HERE
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    databaseURL: "YOUR_DATABASE_URL",
+    projectId: "YOUR_PROJECT_ID"
+  };
+
+  // CHANGE THIS to how many people you expect at each meal
+  const EXPECTED_GUESTS = 30;
+  // Roughly how many people each size feeds. Edit if you like.
+  const SERVES = { Small: 4, Medium: 8, Large: 15, XL: 25 };
+  const SLOTS = ["appetizers", "dinner"];
+
+  const db = getDatabase(initializeApp(firebaseConfig));
+  const items = ref(db, "appetizers");
+
+  window.add = function () {
+    const slot = document.getElementById("slot").value;
+    const name = document.getElementById("name").value.trim();
+    const dish = document.getElementById("dish").value.trim();
+    const size = document.getElementById("size").value;
+    if (!name || !dish) return alert("Please enter your name and a dish.");
+    push(items, { slot, name, dish, size, t: Date.now() });
+    document.getElementById("dish").value = "";
+  };
+
+  onValue(items, (snap) => {
+    const rows = [];
+    snap.forEach(c => rows.push(c.val()));
+    rows.sort((a, b) => a.t - b.t);
+
+    SLOTS.forEach(slot => {
+      const list = document.getElementById("list-" + slot);
+      list.innerHTML = "";
+      const mine = rows.filter(r => (r.slot || "appetizers") === slot);
+      let total = 0;
+
+      mine.forEach(r => {
+        total += SERVES[r.size] || 0;
+        const li = document.createElement("li");
+        const who = document.createElement("span");
+        who.className = "who";
+        who.textContent = r.name + ": ";
+        li.appendChild(who);
+        li.appendChild(document.createTextNode(r.dish));
+        if (r.size) {
+          const tag = document.createElement("span");
+          tag.className = "size";
+          tag.textContent = r.size;
+          li.appendChild(tag);
+        }
+        list.appendChild(li);
+      });
+
+      if (!mine.length) {
+        list.innerHTML = '<li class="empty">Nobody yet. Be the first!</li>';
+      }
+
+      const meter = document.getElementById("meter-" + slot);
+      if (total >= EXPECTED_GUESTS) {
+        meter.textContent = "Enough for everyone: about " + total + " servings for " + EXPECTED_GUESTS + " people";
+      } else {
+        meter.textContent = "About " + total + " of " + EXPECTED_GUESTS + " servings covered. Need about " + (EXPECTED_GUESTS - total) + " more.";
+      }
+      document.getElementById("fill-" + slot).style.width = Math.min(100, total / EXPECTED_GUESTS * 100) + "%";
+    });
+  });
+</script>
+</body>
+</html>
