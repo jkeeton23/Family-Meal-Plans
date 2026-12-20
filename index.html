@@ -225,7 +225,15 @@
   <ul id="families" style="margin-top:8px"><li class="empty">Loading...</li></ul>
 </div>
 
-<div class="card"><div class="small" style="margin-top:0"><a href="?events">← All events</a></div></div>
+<div class="card">
+  <details>
+    <summary class="small" style="margin-top:0">Don't see Edit on your entry?</summary>
+    <div class="small">Type the name you used when you added it. Entries with that name will get Edit and Remove on this phone.</div>
+    <input type="text" id="claim-name" placeholder="Your name, like Jason" style="margin-top:8px">
+    <button id="btn-claim" onclick="claimEntries()">Claim my entries</button>
+  </details>
+  <div class="small"><a href="?events">← All events</a></div>
+</div>
 </div>
 
 <script type="module">
@@ -525,6 +533,21 @@
     };
     return li;
   }
+
+  window.claimEntries = function () {
+    const name = $("claim-name").value.trim().toLowerCase();
+    if (!name) return alert("Please type the name you used.");
+    const mine = getMine();
+    const found = rsvps.concat(dishes).filter(r => (r.name || "").trim().toLowerCase() === name && !mine.includes(r.key));
+    if (!found.length) {
+      const already = rsvps.concat(dishes).filter(r => (r.name || "").trim().toLowerCase() === name).length;
+      return toast(already ? "Those entries are already yours on this phone." : "No entries found with that name.", true);
+    }
+    found.forEach(r => addMine(r.key));
+    $("claim-name").value = "";
+    render();
+    toast("\u2705 Done. " + found.length + (found.length === 1 ? " entry is" : " entries are") + " now yours on this phone.");
+  };
 
   window.addRsvp = function () {
     const name = $("r-name").value.trim();
