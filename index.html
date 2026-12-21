@@ -200,7 +200,7 @@
 </div>
 
 <details class="card signup" id="rsvp-box">
-  <summary>👋 I'm coming</summary>
+  <summary>👋 My Group RSVP</summary>
   <input type="text" id="r-name" placeholder="Your name">
   <div class="row">
     <div>
@@ -1011,6 +1011,10 @@
   function render() {
     if (editing && editing.rendered) { editing.dirty = true; return; }
     renderAlerts();
+
+    // Once this phone has RSVP'd, the form goes away (the family's entry has Edit and Remove)
+    const mineKeys = getMine();
+    $("rsvp-box").style.display = rsvps.some(r => mineKeys.includes(r.key)) ? "none" : "";
 
     // Totals at the top
     const allAdults = rsvps.reduce((n, r) => n + (r.adults || 0), 0);
