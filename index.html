@@ -5,6 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d1424">
 <title>Family Potluck</title>
+<meta name="description" content="Tap to see who's coming and sign up for what you're bringing.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Family Potluck">
+<meta property="og:title" content="Family Potluck">
+<meta property="og:description" content="Tap to see who's coming and sign up for what you're bringing.">
+<meta property="og:url" content="https://jkeeton23.github.io/Family-Meal-Plans/">
+<meta property="og:image" content="https://jkeeton23.github.io/Family-Meal-Plans/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jkeeton23.github.io/Family-Meal-Plans/preview.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Potluck">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
   :root { color-scheme: dark; }
   body { font-family: -apple-system, Helvetica, Arial, sans-serif; background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 100%) fixed; margin:0; padding:16px; color:var(--text); }
@@ -263,6 +281,12 @@
     <button id="btn-claim" onclick="claimEntries()">Claim my entries</button>
   </details>
   <div class="small"><a href="?events">← All events</a></div>
+</div>
+
+<div class="card" id="a2hs" style="display:none">
+  <div class="lbl" style="margin:0 0 6px">📲 Keep this handy</div>
+  <div class="small" style="margin:0 0 10px">Add this page to your Home Screen so it opens like an app. Tap the Share button in Safari, then <b>Add to Home Screen</b>.</div>
+  <button class="link" onclick="hideTip()" style="margin-top:0">Got it, hide this</button>
 </div>
 </div>
 
@@ -1226,6 +1250,19 @@
     rsvps.sort((a, b) => a.t - b.t);
     render();
   });
+
+  // Tip to add the page to the Home Screen: iPhone or iPad Safari only, and only until dismissed
+  (function () {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+    let hidden = false;
+    try { hidden = localStorage.getItem("potluckTipHidden") === "1"; } catch (e) {}
+    if (ios && !standalone && !hidden && !showHome) $("a2hs").style.display = "block";
+  })();
+  window.hideTip = function () {
+    try { localStorage.setItem("potluckTipHidden", "1"); } catch (e) {}
+    $("a2hs").style.display = "none";
+  };
 
   if (!showHome) onValue(sectionsRef, snap => {
     customSections = [];
