@@ -107,6 +107,11 @@
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
   button.chip { width:auto; padding:8px 14px; font-size:15px; font-weight:400; background:var(--field); color:var(--text); border:1px solid var(--fline); border-radius:20px; }
   .secfoot { margin-top:8px; }
+  .needhd { font-size:13px; font-weight:700; color:var(--gold); margin:12px 0 0; }
+  .needrow { display:flex; gap:10px; align-items:center; background:var(--alertbg); border:1px solid var(--alertline); border-radius:10px; padding:10px 12px; margin-top:8px; }
+  .needrow .tx { flex:1; min-width:0; overflow-wrap:anywhere; font-size:16px; }
+  button.claim { width:auto; padding:8px 12px; font-size:14px; margin:0; white-space:nowrap; }
+  button.needlink { width:auto; padding:6px 12px; font-size:13px; font-weight:400; background:transparent; color:var(--muted); border:1px solid var(--fline); margin-top:10px; }
 </style>
 </head>
 <body data-theme="plain">
@@ -164,6 +169,7 @@
       <input type="time" id="e-main">
       <label class="lbl" for="e-note">Note from the host (optional)</label>
       <textarea id="e-note" rows="3" maxlength="400" placeholder="Example: Potluck style appetizers. Host supplied dinner."></textarea>
+      <div class="checks"><label><input type="checkbox" id="e-needs"> Let people list things we still need in each section</label></div>
       <button id="btn-event" onclick="saveEvent()">Save for everyone</button>
     </div>
   <div class="totals" id="totals" style="margin-top:14px"></div>
@@ -219,6 +225,17 @@
       <button class="ed" onclick="closeForm()">Cancel</button>
     </div>
     <div class="small" id="df-safe">An unchecked box does not mean a dish is safe. Ask the cook if you are unsure.</div>
+  </div>
+</div>
+
+<div id="need-holder" style="display:none">
+  <div class="dform" id="need-form">
+    <div class="ttl">What do we still need?</div>
+    <input type="text" id="need-item" maxlength="80" placeholder="Example: ice, 2 bags">
+    <div class="btnrow">
+      <button id="btn-need" class="grow" onclick="addNeed()">Add to the list</button>
+      <button class="ed" onclick="closeNeedForm()">Cancel</button>
+    </div>
   </div>
 </div>
 
@@ -281,6 +298,9 @@
     { name: "Supplies", kind: "items", icon: "\ud83e\uddfb" }
   ];
   let customSections = [];
+  let needs = [];
+  const needsOn = () => !!eventInfo.needsOn;
+  const needOpen = n => !(n.dishKey && dishes.some(d => d.key === n.dishKey));
   const allSections = () => BUILTIN.concat(customSections);
   const secOf = key => allSections().find(s => s.key === key) || BUILTIN[0];
   const SLOT_NAMES = { appetizers: "Appetizers", dinner: "Dinner", dessert: "Dessert" };
@@ -306,6 +326,7 @@
   const base = LEGACY ? "" : "events/" + eid + "/";
   const dishesRef = ref(db, base + "dishes");
   const sectionsRef = ref(db, base + "sections");
+  const needsRef = ref(db, base + "needs");
   const rsvpsRef = ref(db, base + "rsvps");
   const infoRef = ref(db, LEGACY ? "event" : base + "info");
   const indexRef = ref(db, "eventIndex");
@@ -424,7 +445,7 @@
     }
     clearTimeout(slow);
     addMine(pending.key);
-    onDone();
+    onDone(pending.key);
     render();
     toast("\u2705 " + okMsg);
     btn.disabled = false;
@@ -622,6 +643,7 @@
 
   // ---- Add a dish: one form that moves into whichever section you tap ----
   let addSlot = null;
+  let claimNeed = null;
   function placeForm() {
     const form = $("dish-form");
     document.querySelectorAll(".addbtn").forEach(b => { b.style.display = ""; });
@@ -630,7 +652,8 @@
     const sec = secOf(addSlot), food = sec.kind === "food";
     slot.appendChild(form);
     slot.querySelector(".addbtn").style.display = "none";
-    $("df-title").textContent = (food ? "Add a dish to " : "Add an item to ") + sec.name;
+    const cn = claimNeed && needs.find(n => n.key === claimNeed);
+    $("df-title").textContent = cn ? "You're bringing: " + cn.item : (food ? "Add a dish to " : "Add an item to ") + sec.name;
     $("dish").placeholder = food ? "What are you bringing?" : "What are you bringing? (like paper plates)";
     $("df-top").style.display = food ? "" : "none";
     $("df-food").style.display = food ? "" : "none";
@@ -638,13 +661,17 @@
     $("df-items").style.display = food ? "none" : "";
     $("btn-dish").textContent = food ? "Add my dish" : "Add my item";
   }
-  window.openForm = function (key) {
+  window.openForm = function (key, needKey) {
     addSlot = key;
+    claimNeed = needKey || null;
+    const cn = claimNeed && needs.find(n => n.key === claimNeed);
+    if (cn) $("dish").value = cn.item;
     placeForm();
     setTimeout(() => $("dish-form").scrollIntoView({ behavior: "smooth", block: "center" }), 100);
   };
   window.closeForm = function () {
     addSlot = null;
+    claimNeed = null;
     placeForm();
   };
 
@@ -655,12 +682,14 @@
     const serves = food ? Math.max(0, parseInt($("serves").value, 10) || 0) : 0;
     if (!name || !dish) return alert("Please enter your name and what you are bringing.");
     if (food && !serves) return alert("Please enter about how many people it will feed.");
-    if (dishes.some(d => (d.name || "").toLowerCase() === name.toLowerCase() && (d.dish || "").toLowerCase() === dish.toLowerCase()) &&
+    const claiming = claimNeed;
+    if (!claiming && dishes.some(d => (d.name || "").toLowerCase() === name.toLowerCase() && (d.dish || "").toLowerCase() === dish.toLowerCase()) &&
         !confirm("Looks like you already added " + dish + ". Add it again?")) return;
     save("btn-dish", dishesRef,
       { slot: sec.key, name, dish, serves, free: food ? checked("free") : [], qty: food ? "" : $("qty").value.trim(), note: $("note").value.trim(), t: Date.now() },
       "Got it, " + name + "! " + dish + " is on the list.",
-      () => {
+      (newKey) => {
+        if (claiming) set(ref(db, base + "needs/" + claiming + "/dishKey"), newKey).catch(() => {});
         $("dish").value = "";
         $("serves").value = "";
         $("qty").value = "";
@@ -668,6 +697,39 @@
         clearChecks("free");
         window.closeForm();
       });
+  };
+
+  // ---- Things we still need ----
+  let needSlot = null;
+  function placeNeedForm() {
+    const form = $("need-form");
+    document.querySelectorAll(".needlink").forEach(b => { b.style.display = needsOn() ? "" : "none"; });
+    const slot = needSlot && needsOn() && document.querySelector('[data-needslot="' + needSlot + '"]');
+    if (!slot) { needSlot = null; $("need-holder").appendChild(form); return; }
+    slot.appendChild(form);
+    slot.querySelector(".needlink").style.display = "none";
+  }
+  window.openNeedForm = function (key) {
+    needSlot = key;
+    placeNeedForm();
+    setTimeout(() => { $("need-form").scrollIntoView({ behavior: "smooth", block: "center" }); $("need-item").focus(); }, 100);
+  };
+  window.closeNeedForm = function () {
+    needSlot = null;
+    placeNeedForm();
+  };
+  window.addNeed = function () {
+    const item = $("need-item").value.trim();
+    if (!item) return alert("Please type what is needed.");
+    save("btn-need", needsRef, { slot: needSlot, item, t: Date.now() }, "Added to the list: " + item, () => {
+      $("need-item").value = "";
+      window.closeNeedForm();
+    });
+  };
+  window.removeNeed = function (key) {
+    if (!confirm("Remove this from the list?")) return;
+    remove(ref(db, base + "needs/" + key));
+    toast("Removed.");
   };
 
   // ---- Sections ----
@@ -713,6 +775,7 @@
     if (sig === secSig) return;
     secSig = sig;
     $("form-holder").appendChild($("dish-form"));
+    $("need-holder").appendChild($("need-form"));
     const box = $("sections");
     box.innerHTML = "";
     secs.forEach(sc => {
@@ -725,6 +788,9 @@
       h.appendChild(ic);
       h.appendChild(document.createTextNode(" " + sc.name));
       card.appendChild(h);
+      const nd = document.createElement("div");
+      nd.id = "needs-" + sc.key;
+      card.appendChild(nd);
       const ul = document.createElement("ul");
       ul.id = "list-" + sc.key;
       card.appendChild(ul);
@@ -736,6 +802,14 @@
       btn.onclick = () => window.openForm(sc.key);
       slot.appendChild(btn);
       card.appendChild(slot);
+      const nslot = document.createElement("div");
+      nslot.dataset.needslot = sc.key;
+      const nlink = document.createElement("button");
+      nlink.className = "needlink";
+      nlink.textContent = "+ Add something we need";
+      nlink.onclick = () => window.openNeedForm(sc.key);
+      nslot.appendChild(nlink);
+      card.appendChild(nslot);
       const foot = document.createElement("div");
       foot.className = "secfoot";
       foot.id = "foot-" + sc.key;
@@ -743,6 +817,7 @@
       box.appendChild(card);
     });
     placeForm();
+    placeNeedForm();
   }
 
   function renderPresets() {
@@ -825,6 +900,7 @@
       $("e-app2").value = toVal(tm.ae);
       $("e-main").value = toVal(tm.main);
       $("e-note").value = info.note || "";
+      $("e-needs").checked = !!info.needsOn;
     }
   };
 
@@ -842,7 +918,8 @@
         appFrom: $("e-app1").value,
         appTo: $("e-app2").value,
         mainAt: $("e-main").value,
-        note: $("e-note").value.trim()
+        note: $("e-note").value.trim(),
+        needsOn: $("e-needs").checked
       };
       await set(infoRef, data);
       await set(ref(db, "eventIndex/" + eid), { name: data.name, date: data.date, host: data.host, theme: data.theme });
@@ -988,6 +1065,7 @@
 
     buildSections();
     renderPresets();
+    placeNeedForm();
     allSections().forEach(sec => {
       const list = $("list-" + sec.key);
       if (!list) return;
@@ -1031,6 +1109,39 @@
 
       if (!mine.length) {
         list.innerHTML = '<li class="empty">Nobody yet. Be the first!</li>';
+      }
+
+      // Things the host still needs in this section
+      const nbox = $("needs-" + sec.key);
+      nbox.innerHTML = "";
+      const open = needsOn() ? needs.filter(n => n.slot === sec.key && needOpen(n)) : [];
+      if (open.length) {
+        const hd = document.createElement("div");
+        hd.className = "needhd";
+        hd.textContent = "\ud83d\ude4b Still needed";
+        nbox.appendChild(hd);
+        open.forEach(n => {
+          const row = document.createElement("div");
+          row.className = "needrow";
+          const tx = document.createElement("div");
+          tx.className = "tx";
+          tx.textContent = n.item;
+          row.appendChild(tx);
+          const cb = document.createElement("button");
+          cb.className = "claim";
+          cb.textContent = "I'll bring this";
+          cb.onclick = () => window.openForm(sec.key, n.key);
+          row.appendChild(cb);
+          if (getMine().includes(n.key)) {
+            const rb = document.createElement("button");
+            rb.className = "rm";
+            rb.style.margin = "0";
+            rb.textContent = "Remove";
+            rb.onclick = () => window.removeNeed(n.key);
+            row.appendChild(rb);
+          }
+          nbox.appendChild(row);
+        });
       }
 
       // The person who added a custom section can remove it while it is empty
@@ -1120,6 +1231,13 @@
     customSections = [];
     snap.forEach(c => { customSections.push({ ...c.val(), key: c.key }); });
     customSections.sort((a, b) => (a.t || 0) - (b.t || 0));
+    render();
+  });
+
+  if (!showHome) onValue(needsRef, snap => {
+    needs = [];
+    snap.forEach(c => { needs.push({ ...c.val(), key: c.key }); });
+    needs.sort((a, b) => (a.t || 0) - (b.t || 0));
     render();
   });
 
